@@ -8,6 +8,7 @@
 /.github/workflows/build.yml linguist-generated
 /.github/workflows/e2e.yml linguist-generated
 /.github/workflows/integration.yml linguist-generated
+/.github/workflows/plugins.yml linguist-generated
 /.github/workflows/pull-request-lint.yml linguist-generated
 /.github/workflows/release.yml linguist-generated
 /.github/workflows/self-mutation.yml linguist-generated
@@ -23,6 +24,7 @@
 /LICENSE linguist-generated
 /package.json linguist-generated
 /plugins/okfpm/.claude-plugin/plugin.json linguist-generated
+/plugins/okfpm/hooks/hooks.json linguist-generated
 /plugins/okfpm/package.json linguist-generated
 /pnpm-lock.yaml linguist-generated
 /pnpm-workspace.yaml linguist-generated

@@ -1,5 +1,7 @@
+export * from './claude-code-hooks-project';
 export * from './claude-marketplace';
 export * from './claude-plugin';
+export * from './claude-plugin-validation';
 export * from './code-style';
 export * from './end-to-end-tests';
 export * from './integration-tests';

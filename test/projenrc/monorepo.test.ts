@@ -114,6 +114,110 @@ describe('okfpm monorepo synthesis', () => {
     });
   });
 
+  describe('okfpm Claude Code plugin', () => {
+    it('runs the bundled hooks with Node.js in exec form', () => {
+      const file = monorepo.file('plugins/okfpm/hooks/hooks.json');
+      expect(file.modules).toEqual(['./okfpm-mod.tsx']);
+      expect(
+        monorepo.file('plugins/okfpm/.claude-plugin/plugin.json').types
+      ).toBe('./types/index.d.ts');
+      const hooks = file.hooks;
+      expect(Object.keys(hooks)).toEqual([
+        'PreToolUse',
+        'SessionStart',
+        'Stop',
+      ]);
+      expect(hooks.PreToolUse).toEqual([
+        {
+          matcher: 'Edit|Write|MultiEdit|NotebookEdit',
+          hooks: [
+            {
+              type: 'command',
+              command: 'node',
+              args: [
+                '${CLAUDE_PLUGIN_ROOT}/hooks/okfpm-hooks.mjs',
+                'pre-tool-use',
+              ],
+              timeout: 10,
+            },
+          ],
+        },
+      ]);
+      expect(hooks.SessionStart[0].matcher).toBe('startup|resume');
+      expect(hooks.Stop).toEqual([
+        {
+          hooks: [
+            {
+              type: 'command',
+              command: 'node',
+              args: ['${CLAUDE_PLUGIN_ROOT}/hooks/okfpm-hooks.mjs', 'stop'],
+            },
+          ],
+        },
+      ]);
+    });
+
+    it('generates only the configuration of the plugin, never its content', () => {
+      const generated = Object.keys(monorepo.files).filter((path) =>
+        path.startsWith('plugins/okfpm/')
+      );
+      expect(generated.sort()).toEqual([
+        'plugins/okfpm/.claude-plugin/plugin.json',
+        'plugins/okfpm/hooks/hooks.json',
+        'plugins/okfpm/package.json',
+      ]);
+    });
+
+    it('links the locally built CLI into the plugin for a local marketplace', () => {
+      const task = monorepo.file('.projen/tasks.json').tasks['plugin:link'];
+      expect(task.steps.map((step: { exec: string }) => step.exec)).toEqual([
+        'pnpm --filter okfpm run test:e2e:prepare',
+        'npm install --prefix plugins/okfpm --no-save --no-package-lock --no-audit --no-fund --offline packages/cli/dist/js/okfpm-1.4.0.tgz',
+      ]);
+      expect(monorepo.file('.gitignore')).toContain(
+        '/plugins/okfpm/node_modules/'
+      );
+    });
+
+    it('bundles the hooks from a private workspace package into the plugin', () => {
+      const manifest = monorepo.file('packages/claude-code-hooks/package.json');
+      expect(manifest).toMatchObject({
+        name: '@okfpm/claude-code-hooks',
+        private: true,
+        type: 'module',
+      });
+      expect(manifest.devDependencies.okfpm).toBe('workspace:*');
+      expect(manifest.dependencies ?? {}).toEqual({});
+      const bundle = monorepo.file(
+        'packages/claude-code-hooks/.projen/tasks.json'
+      ).tasks.bundle;
+      expect(bundle.steps.at(-1).exec).toBe(
+        'mkdir -p ../../plugins/okfpm/hooks && cp assets/main/okfpm-hooks.mjs ../../plugins/okfpm/hooks/okfpm-hooks.mjs'
+      );
+    });
+
+    it('validates the marketplace and the plugin with Claude Code', () => {
+      const tasks = monorepo.file('.projen/tasks.json').tasks;
+      expect(
+        tasks['plugin:validate'].steps.map(
+          (step: { exec: string }) => step.exec
+        )
+      ).toEqual([
+        'claude plugin validate .',
+        'claude plugin validate plugins/okfpm',
+        'claude plugin test plugins/okfpm',
+      ]);
+      const steps = parse(monorepo.file('.github/workflows/plugins.yml')).jobs
+        .validate.steps as { run?: string }[];
+      expect(steps.map((step) => step.run).filter(Boolean)).toEqual([
+        'npm install --global @anthropic-ai/claude-code',
+        'claude plugin validate .',
+        'claude plugin validate plugins/okfpm',
+        'claude plugin test plugins/okfpm',
+      ]);
+    });
+  });
+
   describe('Claude Code marketplace', () => {
     it('lists the plugin and allows the cross-marketplace dependency', () => {
       expect(monorepo.file('.claude-plugin/marketplace.json')).toEqual({

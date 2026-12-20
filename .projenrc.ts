@@ -1,6 +1,8 @@
 import {
+  ClaudeCodeHooksProject,
   ClaudeMarketplace,
   ClaudePlugin,
+  ClaudePluginValidation,
   CodeStyle,
   EndToEndTests,
   IntegrationTests,
@@ -56,11 +58,40 @@ new IntegrationTests(root, {
   pnpmVersion: CodeStyle.PNPM_VERSION,
 });
 
-new EndToEndTests(root, {
+const e2e = new EndToEndTests(root, {
   project: cli,
   pnpmVersion: CodeStyle.PNPM_VERSION,
   buildNodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
   nodeVersions: [CodeStyle.MIN_NODE_VERSION, '24'],
+});
+
+const hooks = new ClaudeCodeHooksProject({
+  parent: root,
+  plugin,
+  cliPackageName: cli.package.packageName,
+});
+
+plugin.addHook(
+  'PreToolUse',
+  hooks.hook('pre-tool-use', {
+    matcher: 'Edit|Write|MultiEdit|NotebookEdit',
+    timeout: 10,
+  })
+);
+plugin.addHook(
+  'SessionStart',
+  hooks.hook('session-start', { matcher: 'startup|resume', timeout: 120 })
+);
+plugin.addHook('Stop', hooks.hook('stop', { timeout: 60 }));
+plugin.addMod({ module: './okfpm-mod.tsx', types: './types/index.d.ts' });
+new ClaudePluginValidation(root, {
+  marketplace,
+  nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+});
+plugin.addLocalPackageTask({
+  taskName: 'plugin:link',
+  buildCommand: `pnpm --filter ${cli.package.packageName} run ${e2e.prepareTask.name}`,
+  tarball: `packages/cli/dist/js/${cli.package.packageName}-${version.value}.tgz`,
 });
 
 root.synth();

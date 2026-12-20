@@ -15,6 +15,8 @@
     "eject": "projen eject",
     "eslint": "projen eslint",
     "package": "projen package",
+    "plugin:link": "projen plugin:link",
+    "plugin:validate": "projen plugin:validate",
     "post-compile": "projen post-compile",
     "post-upgrade": "projen post-upgrade",
     "pre-compile": "projen pre-compile",
