@@ -1,4 +1,4 @@
-import { maxSatisfying, valid } from 'semver';
+import { maxSatisfying, prerelease, rsort, valid } from 'semver';
 import { BundleRequirement, RequirementKind } from './bundle-requirement.js';
 import { OkfpmError } from '../errors/okfpm-error.js';
 
@@ -39,5 +39,22 @@ export class VersionResolver {
       );
     }
     return versions.get(best)!;
+  }
+
+  /**
+   * Picks the highest semver tag of a repository, whatever the requirement. Pre-releases are
+   * ignored, as ranges ignore them.
+   *
+   * @param tags every tag of the repository
+   * @returns the tag, or `undefined` when no tag is a release version
+   */
+  public latest(tags: readonly string[]): string | undefined {
+    const versions = tags.filter(
+      (tag) => valid(tag) !== null && prerelease(tag) === null
+    );
+    const [highest] = rsort(versions.map((tag) => valid(tag)!));
+    return highest === undefined
+      ? undefined
+      : versions.find((tag) => valid(tag) === highest);
   }
 }
