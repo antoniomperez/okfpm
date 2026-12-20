@@ -1,4 +1,4 @@
-import { chmod, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ProjectLock } from '../../src/project/project-lock.js';
@@ -36,9 +36,10 @@ describe('ProjectInstaller', () => {
     expect(await readFile(layout.manifestPath, 'utf8')).toBe(
       'bundles: {}\nagentsFiles:\n  - AGENTS.md\n  - CLAUDE.md\n'
     );
-    expect(await readFile(layout.resolve('.gitignore'), 'utf8')).toContain(
-      '!/.okf/okfpm.lock'
+    expect(await readFile(layout.gitignorePath, 'utf8')).toContain(
+      '!/okfpm.lock\n'
     );
+    await expect(readFile(layout.resolve('.gitignore'))).rejects.toThrow();
     expect(await readFile(layout.resolve('CLAUDE.md'), 'utf8')).toContain(
       'Never edit files under `.okf/<bundle>/`'
     );
@@ -47,6 +48,52 @@ describe('ProjectInstaller', () => {
     );
     expect(await readFile(layout.lockPath, 'utf8')).toBe(
       'lockfileVersion: 1\nbundles: {}\n'
+    );
+  });
+
+  it('declares the bundles the project writes and gives it the rules to write them', async () => {
+    const { layout } = scenario;
+    await mkdir(layout.resolve('.'), { recursive: true });
+    await writeFile(layout.resolve('AGENTS.md'), '# Team rules\n');
+    await scenario.installer().init(['AGENTS.md'], ['wiki']);
+    expect(await readFile(layout.resolve('wiki/index.md'), 'utf8')).toBe(
+      '---\nokf_version: "0.3"\ntitle: "Wiki"\ndescription: "OKF knowledge written in wiki/."\n---\n# Wiki\n'
+    );
+    expect(await readFile(layout.manifestPath, 'utf8')).toBe(
+      'bundles: {}\nauthored:\n  - wiki\nagentsFiles:\n  - AGENTS.md\n'
+    );
+    const instructions = await readFile(layout.resolve('AGENTS.md'), 'utf8');
+    expect(instructions).toContain('### Bundles written in this project');
+    expect(instructions).not.toContain('### Installed bundles');
+    expect(await readFile(layout.indexPath, 'utf8')).toContain(
+      '## Written in this project\n\n* [Wiki](../wiki/index.md) - OKF knowledge written in wiki/. (wiki/)'
+    );
+    expect(await scenario.installer().authored()).toEqual([
+      {
+        directory: 'wiki',
+        title: 'Wiki',
+        description: 'OKF knowledge written in wiki/.',
+      },
+    ]);
+
+    await scenario.installer().add(`${repository}:^1.0`);
+    const both = await readFile(layout.resolve('AGENTS.md'), 'utf8');
+    expect(both).toContain('### Installed bundles');
+    expect(both).toContain('### Bundles written in this project');
+    expect(both.startsWith('# Team rules\n')).toBe(true);
+  });
+
+  it('keeps the index.md of a bundle the project already writes', async () => {
+    const index =
+      '---\nokf_version: "0.3"\ntitle: "Handbook"\n---\n# Handbook\n';
+    await mkdir(scenario.layout.resolve('docs/handbook'), { recursive: true });
+    await writeFile(scenario.layout.resolve('docs/handbook/index.md'), index);
+    await scenario.installer().init(['AGENTS.md'], ['docs/handbook/']);
+    expect(
+      await readFile(scenario.layout.resolve('docs/handbook/index.md'), 'utf8')
+    ).toBe(index);
+    expect(await readFile(scenario.layout.indexPath, 'utf8')).toContain(
+      '* [Handbook](../docs/handbook/index.md) (docs/handbook/)'
     );
   });
 
@@ -188,6 +235,87 @@ describe('ProjectInstaller', () => {
     expect(
       (await scenario.installer().add(`${repository}:^2.0`)).installed
     ).toEqual(['runbooks@2.0.0']);
+  });
+
+  it('reports the updates a range allows and the latest version outside it', async () => {
+    await scenario.installer().add(`${repository}:^1.0`);
+    expect(await scenario.installer().outdated()).toEqual([
+      {
+        name: 'runbooks',
+        requirement: `${repository}:^1.0`,
+        current: '1.1.0',
+        wanted: '1.1.0',
+        latest: '2.0.0',
+        updateAvailable: false,
+      },
+    ]);
+    await scenario.publish(
+      'acme/runbooks',
+      '1.2.0',
+      ProjectScenario.bundleFiles('Runbooks', 'v1.2')
+    );
+    expect(await scenario.installer().outdated()).toMatchObject([
+      { current: '1.1.0', wanted: '1.2.0', updateAvailable: true },
+    ]);
+    expect(
+      (await ProjectLock.load(scenario.layout.lockPath)).get('runbooks')!
+        .reference.tag
+    ).toBe('1.1.0');
+  });
+
+  it('reports a tag that moved to another artifact and bundles not locked yet', async () => {
+    await scenario.installer().add(`${repository}:1.0.0`);
+    expect(await scenario.installer().outdated()).toMatchObject([
+      { current: '1.0.0', wanted: '1.0.0', updateAvailable: false },
+    ]);
+    await scenario.publish(
+      'acme/runbooks',
+      '1.0.0',
+      ProjectScenario.bundleFiles('Runbooks', 'v1 republished')
+    );
+    expect(await scenario.installer().outdated()).toMatchObject([
+      { current: '1.0.0', wanted: '1.0.0', updateAvailable: true },
+    ]);
+    await rm(scenario.layout.lockPath);
+    expect(await scenario.installer().outdated()).toMatchObject([
+      { current: undefined, wanted: '1.0.0', updateAvailable: true },
+    ]);
+  });
+
+  it('lists the bundles with their locked version and state, offline', async () => {
+    await scenario.installer().add(`${repository}:^1.0`);
+    const [listed] = await scenario.installer().list();
+    expect(listed).toMatchObject({
+      name: 'runbooks',
+      requirement: `${repository}:^1.0`,
+      state: 'intact',
+      tag: '1.1.0',
+      title: 'Runbooks',
+      description: 'Runbooks knowledge',
+    });
+    expect(listed!.reference).toBe(`${repository}:1.1.0@${listed!.digest}`);
+    expect(listed!.digest).toMatch(/^sha256:[0-9a-f]{64}$/);
+
+    const concept = join(
+      scenario.layout.bundleDirectory('runbooks'),
+      'concept.md'
+    );
+    await chmod(concept, 0o644);
+    await writeFile(concept, 'tampered');
+    expect((await scenario.installer().list())[0]!.state).toBe('modified');
+    await rm(scenario.layout.bundleDirectory('runbooks'), {
+      recursive: true,
+      force: true,
+    });
+    expect((await scenario.installer().list())[0]!.state).toBe('missing');
+    await rm(scenario.layout.lockPath);
+    expect(await scenario.installer().list()).toEqual([
+      {
+        name: 'runbooks',
+        requirement: `${repository}:^1.0`,
+        state: 'not-locked',
+      },
+    ]);
   });
 
   it('removes a bundle from the manifest, the lock and the disk', async () => {

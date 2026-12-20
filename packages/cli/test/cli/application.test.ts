@@ -144,18 +144,57 @@ describe('okfpm project commands', () => {
     expect(await run('verify', '-C', project)).toBe(0);
     expect(output.infos.at(-1)).toBe('Every installed bundle is intact.');
 
+    await fixture.write('guide.md', '---\ntype: guide\n---\nA new guide.\n');
     expect(
       await run('push', fixture.bundleDirectory, `${reference}:1.1.0`)
     ).toBe(0);
     expect(await run('install', '-C', project, '--frozen-lockfile')).toBe(0);
     expect(output.infos.at(-1)).toBe('Up to date (1 bundle(s)).');
+    expect(await run('list', '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe('runbooks@1.0.0 - Runbooks');
+    expect(await run('ls', '-C', project, '--json')).toBe(0);
+    expect(output.values.at(-1)).toMatchObject({
+      schemaVersion: 1,
+      bundles: [{ name: 'runbooks', state: 'intact', tag: '1.0.0' }],
+    });
+    expect(await run('outdated', '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe('runbooks: 1.0.0 -> 1.1.0');
+    expect(await run('outdated', '-C', project, '--json')).toBe(0);
+    expect(output.values.at(-1)).toEqual({
+      schemaVersion: 1,
+      bundles: [
+        {
+          name: 'runbooks',
+          requirement: `${reference}:^1`,
+          current: '1.0.0',
+          wanted: '1.1.0',
+          latest: '1.1.0',
+          updateAvailable: true,
+        },
+      ],
+    });
     expect(await run('update', 'runbooks', '-C', project)).toBe(0);
     expect(output.infos.at(-1)).toBe('+ runbooks@1.1.0');
+    expect(await run('outdated', '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe(
+      'Every bundle is up to date (1 bundle(s)).'
+    );
 
     expect(await run('remove', 'runbooks', '-C', project)).toBe(0);
     expect(output.infos.at(-1)).toBe('- runbooks');
     expect(await run('verify', '-C', project, '--json')).toBe(0);
-    expect(output.values.at(-1)).toEqual({ valid: true, problems: [] });
+    expect(output.values.at(-1)).toEqual({
+      schemaVersion: 1,
+      valid: true,
+      problems: [],
+    });
+    expect(await run('install', '-C', project, '--json')).toBe(0);
+    expect(output.values.at(-1)).toEqual({
+      schemaVersion: 1,
+      installed: [],
+      unchanged: [],
+      removed: [],
+    });
   });
 
   it('fails verification when a bundle is missing', async () => {
