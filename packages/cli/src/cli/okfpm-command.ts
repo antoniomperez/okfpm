@@ -39,7 +39,7 @@ export abstract class OkfpmCommand<
     command.action(async (...parameters: unknown[]) => {
       const parsed = parameters[parameters.length - 1] as Command;
       await this.execute(
-        parsed.processedArgs as (string | undefined)[],
+        (parsed.processedArgs as (string | string[] | undefined)[]).flat(),
         parsed.opts<TOptions>()
       );
     });
@@ -56,7 +56,7 @@ export abstract class OkfpmCommand<
   /**
    * Runs the command.
    *
-   * @param args the parsed positional arguments, in declaration order
+   * @param args the parsed positional arguments, in declaration order; the values of a final variadic argument are spread at its position
    * @param options the parsed options
    */
   protected abstract execute(

@@ -9,15 +9,23 @@ import {
   EnvironmentCredentialProvider,
 } from '../oci/credentials.js';
 import { FetchFunction } from '../oci/registry-authenticator.js';
+import { BlobCache } from '../project/blob-cache.js';
 import { OkfpmVersion } from '../version.js';
 import { BundleSource } from './bundle-source.js';
 import { Cli } from './cli.js';
+import { AddCommand } from './commands/add-command.js';
+import { InitCommand } from './commands/init-command.js';
 import { InspectCommand } from './commands/inspect-command.js';
+import { InstallCommand } from './commands/install-command.js';
 import { PackCommand } from './commands/pack-command.js';
 import { PullCommand } from './commands/pull-command.js';
 import { PushCommand } from './commands/push-command.js';
+import { RemoveCommand } from './commands/remove-command.js';
+import { UpdateCommand } from './commands/update-command.js';
 import { ValidateCommand } from './commands/validate-command.js';
+import { VerifyCommand } from './commands/verify-command.js';
 import { ConsoleOutput, Output } from './output.js';
+import { ProjectServices } from './project-services.js';
 import { RegistryServices } from './registry-services.js';
 
 /**
@@ -67,6 +75,11 @@ export class Application {
       credentials,
       dependencies.fetchFunction ?? fetch
     );
+    const projects = new ProjectServices(
+      registries,
+      new BlobCache(BlobCache.defaultDirectory(environment)),
+      output
+    );
     return new Cli(
       [
         new ValidateCommand(output, reader, validator),
@@ -74,6 +87,12 @@ export class Application {
         new PushCommand(output, source, registries),
         new PullCommand(output, registries, new BundleWriter()),
         new InspectCommand(output, registries),
+        new InitCommand(output, projects),
+        new AddCommand(output, projects),
+        new RemoveCommand(output, projects),
+        new InstallCommand(output, projects),
+        new UpdateCommand(output, projects),
+        new VerifyCommand(output, projects),
       ],
       output,
       OkfpmVersion.current
