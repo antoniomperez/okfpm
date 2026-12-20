@@ -1,9 +1,10 @@
-import { mkdir, rm, stat } from 'node:fs/promises';
+import { mkdir, rm, stat, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { BlobCache } from './blob-cache.js';
 import { BundleRequirement } from './bundle-requirement.js';
 import { ContentChanges, ContentDigest } from './content-digest.js';
 import { OkfLayout } from './okf-layout.js';
-import { ProjectFiles } from './project-files.js';
+import { AuthoredBundle, ProjectFiles } from './project-files.js';
 import { LockedBundle, ProjectLock } from './project-lock.js';
 import { ProjectManifest } from './project-manifest.js';
 import { VersionResolver } from './version-resolver.js';
@@ -207,11 +208,17 @@ export class ProjectInstaller {
 
   /**
    * Prepares a project: creates `.okf/` with an empty manifest and lock, the index, the agent
-   * instructions and `.okf/.gitignore`. Existing manifest and lock files are kept.
+   * instructions and `.okf/.gitignore`. Existing manifest and lock files are kept, so it also
+   * declares more bundles the project writes in a project already initialized.
    *
    * @param agentsFiles the agent instruction files to maintain, detected when omitted
+   * @param authored directories of bundles the project writes itself; a minimal root `index.md`
+   *   is created in each one that has none
    */
-  public async init(agentsFiles?: readonly string[]): Promise<ProjectManifest> {
+  public async init(
+    agentsFiles?: readonly string[],
+    authored: readonly string[] = []
+  ): Promise<ProjectManifest> {
     await mkdir(this.layout.directory, { recursive: true });
     const existing = await ProjectManifest.load(this.layout.manifestPath).catch(
       () => undefined
@@ -221,6 +228,10 @@ export class ProjectInstaller {
       manifest.agentsFiles = [...agentsFiles];
     } else if (manifest.agentsFiles.length === 0) {
       manifest.agentsFiles = await this.files.detectAgentsFiles(this.layout);
+    }
+    for (const directory of authored) {
+      manifest.addAuthored(directory);
+      await this.scaffold(ProjectManifest.authoredDirectory(directory));
     }
     await manifest.save(this.layout.manifestPath);
     const lock = await ProjectLock.load(this.layout.lockPath);
@@ -606,12 +617,76 @@ export class ProjectInstaller {
     );
   }
 
+  /**
+   * Describes the bundles the project writes itself, from the root `index.md` of each one.
+   *
+   * @returns one entry per directory of `authored`, sorted
+   */
+  public async authored(): Promise<AuthoredBundle[]> {
+    const manifest = await ProjectManifest.load(this.layout.manifestPath);
+    return this.describeAuthored(manifest);
+  }
+
+  private async describeAuthored(
+    manifest: ProjectManifest
+  ): Promise<AuthoredBundle[]> {
+    const bundles: AuthoredBundle[] = [];
+    for (const directory of manifest.authored) {
+      const metadata = await this.reader
+        .read(this.layout.resolve(directory))
+        .then(
+          (bundle) => BundleMetadata.of(bundle),
+          () => undefined
+        );
+      bundles.push({
+        directory,
+        title: metadata?.title,
+        description: metadata?.description,
+      });
+    }
+    return bundles;
+  }
+
+  private async scaffold(directory: string): Promise<void> {
+    const root = this.layout.resolve(directory);
+    const index = join(root, Bundle.INDEX_FILE);
+    const exists = await stat(index).then(
+      () => true,
+      () => false
+    );
+    if (exists) {
+      return;
+    }
+    const name = basename(directory);
+    const title = name.charAt(0).toUpperCase() + name.slice(1);
+    await mkdir(root, { recursive: true });
+    await writeFile(
+      index,
+      [
+        '---',
+        'okf_version: "0.3"',
+        `title: ${JSON.stringify(title)}`,
+        `description: ${JSON.stringify(`OKF knowledge written in ${directory}/.`)}`,
+        '---',
+        `# ${title}`,
+        '',
+      ].join('\n')
+    );
+  }
+
   private async writeProjectFiles(
     manifest: ProjectManifest,
     lock: ProjectLock
   ): Promise<void> {
-    await this.files.writeIndex(this.layout, lock.bundles);
-    await this.files.writeAgentInstructions(this.layout, manifest.agentsFiles);
+    await this.files.writeIndex(
+      this.layout,
+      lock.bundles,
+      await this.describeAuthored(manifest)
+    );
+    await this.files.writeAgentInstructions(this.layout, manifest.agentsFiles, {
+      consumes: manifest.bundles.length > 0,
+      authored: manifest.authored,
+    });
     await this.files.writeGitignore(this.layout);
   }
 }

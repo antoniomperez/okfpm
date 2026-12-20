@@ -4,7 +4,8 @@ import { BundleRequirement } from './bundle-requirement.js';
 import { OkfpmError } from '../errors/okfpm-error.js';
 
 /**
- * The bundles a project depends on and the agent instruction files okfpm maintains, stored in `.okf/okfpm.yaml`.
+ * What a project consumes and writes, stored in `.okf/okfpm.yaml`: the bundles it depends on, the
+ * directories of the bundles it writes itself and the agent instruction files okfpm maintains.
  */
 export class ProjectManifest {
   /**
@@ -26,6 +27,7 @@ export class ProjectManifest {
     }
     const data = (document.toJS() ?? {}) as {
       bundles?: Record<string, unknown>;
+      authored?: unknown;
       agentsFiles?: unknown;
     };
     const requirements = Object.entries(data.bundles ?? {}).map(
@@ -43,22 +45,83 @@ export class ProjectManifest {
           (file): file is string => typeof file === 'string'
         )
       : [];
-    return new ProjectManifest(requirements, agentsFiles);
+    const authored = Array.isArray(data.authored)
+      ? data.authored.map((directory) => {
+          if (typeof directory !== 'string') {
+            throw new OkfpmError(
+              `${path}: every entry of "authored" must be a directory such as wiki.`
+            );
+          }
+          return ProjectManifest.authoredDirectory(directory);
+        })
+      : [];
+    return new ProjectManifest(requirements, agentsFiles, authored);
+  }
+
+  /**
+   * Normalizes the directory of a bundle the project writes: relative to the project root, with
+   * forward slashes and no trailing slash, inside the project and outside `.okf/`.
+   *
+   * @param directory the directory as given
+   */
+  public static authoredDirectory(directory: string): string {
+    const normalized = directory
+      .trim()
+      .replaceAll('\\', '/')
+      .replace(/^(\.\/)+/, '')
+      .replace(/\/+$/, '');
+    const segments = normalized.split('/');
+    if (
+      normalized === '' ||
+      normalized === '.' ||
+      normalized.startsWith('/') ||
+      /^[A-Za-z]:/.test(normalized) ||
+      segments.some((segment) => segment === '..' || segment === '') ||
+      segments[0] === '.okf'
+    ) {
+      throw new OkfpmError(
+        `"${directory}" cannot hold a bundle written in the project: use a directory inside the project and outside .okf/, such as wiki.`
+      );
+    }
+    return normalized;
   }
 
   private readonly requirements = new Map<string, BundleRequirement>();
 
+  private readonly authoredDirectories = new Set<string>();
+
   /**
    * @param requirements the bundles of the project
    * @param agentsFiles the agent instruction files, relative to the project root
+   * @param authored the directories of the bundles the project writes, relative to the project root
    */
   public constructor(
     requirements: readonly BundleRequirement[] = [],
-    public agentsFiles: string[] = []
+    public agentsFiles: string[] = [],
+    authored: readonly string[] = []
   ) {
     for (const requirement of requirements) {
       this.requirements.set(requirement.name, requirement);
     }
+    for (const directory of authored) {
+      this.authoredDirectories.add(directory);
+    }
+  }
+
+  /**
+   * The directories of the bundles the project writes itself, sorted.
+   */
+  public get authored(): string[] {
+    return [...this.authoredDirectories].sort();
+  }
+
+  /**
+   * Declares a bundle the project writes itself.
+   *
+   * @param directory the directory of the bundle, relative to the project root
+   */
+  public addAuthored(directory: string): void {
+    this.authoredDirectories.add(ProjectManifest.authoredDirectory(directory));
   }
 
   /**
@@ -110,9 +173,14 @@ export class ProjectManifest {
         requirement.specification,
       ])
     );
+    const authored = this.authored;
     await writeFile(
       path,
-      stringify({ bundles, agentsFiles: this.agentsFiles })
+      stringify({
+        bundles,
+        ...(authored.length > 0 ? { authored } : {}),
+        agentsFiles: this.agentsFiles,
+      })
     );
   }
 }

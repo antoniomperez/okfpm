@@ -15,8 +15,8 @@ export interface ListOptions extends ProjectOptions {
 }
 
 /**
- * `okfpm list`: lists the bundles of the project with the version the lock pins and whether they
- * are intact, without reaching the registry.
+ * `okfpm list`: lists the bundles the project installs, with the version the lock pins and whether
+ * they are intact, and the bundles it writes itself, without reaching the registry.
  */
 export class ListCommand extends ProjectCommand<ListOptions> {
   /**
@@ -44,12 +44,14 @@ export class ListCommand extends ProjectCommand<ListOptions> {
     _args: readonly (string | undefined)[],
     options: ListOptions
   ): Promise<void> {
-    const bundles = await this.projects.installer(options).list();
+    const installer = this.projects.installer(options);
+    const bundles = await installer.list();
+    const authored = await installer.authored();
     if (options.json) {
-      this.output.json(JsonReport.document({ bundles }));
+      this.output.json(JsonReport.document({ bundles, authored }));
       return;
     }
-    if (bundles.length === 0) {
+    if (bundles.length === 0 && authored.length === 0) {
       this.output.info(`No bundles in ${OkfLayout.MANIFEST}.`);
       return;
     }
@@ -58,6 +60,11 @@ export class ListCommand extends ProjectCommand<ListOptions> {
       const state = bundle.state === 'intact' ? '' : ` (${bundle.state})`;
       this.output.info(
         `${bundle.name}@${version}${state}${bundle.title ? ` - ${bundle.title}` : ''}`
+      );
+    }
+    for (const bundle of authored) {
+      this.output.info(
+        `${bundle.directory}/ (written here)${bundle.title ? ` - ${bundle.title}` : ''}`
       );
     }
   }
