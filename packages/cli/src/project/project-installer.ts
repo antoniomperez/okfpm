@@ -124,7 +124,7 @@ export class ProjectInstaller {
 
   /**
    * Prepares a project: creates `.okf/` with an empty manifest and lock, the index, the agent
-   * instructions and the `.gitignore` rules. Existing manifest and lock files are kept.
+   * instructions and `.okf/.gitignore`. Existing manifest and lock files are kept.
    *
    * @param agentsFiles the agent instruction files to maintain, detected when omitted
    */
