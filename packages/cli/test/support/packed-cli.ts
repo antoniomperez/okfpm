@@ -1,11 +1,11 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { access, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 /**
- * The okfpm package packed with `npm pack`, exactly as it would be published to npm.
+ * The okfpm release tarball, `dist/js/<name>-<version>.tgz`, that the projen `package` task builds
+ * and the release publishes to npm.
  */
 export class PackedCli {
   /**
@@ -18,43 +18,40 @@ export class PackedCli {
   );
 
   /**
-   * Packs the package into a temporary directory.
+   * Loads the tarball built for the current version of the package.
    */
-  public static async pack(): Promise<PackedCli> {
-    const directory = await mkdtemp(join(tmpdir(), 'okfpm-pack-'));
-    const { stdout } = await PackedCli.execFileAsync(
-      'npm',
-      ['pack', '--json', '--ignore-scripts', '--pack-destination', directory],
-      { cwd: PackedCli.PACKAGE_DIRECTORY }
+  public static async load(): Promise<PackedCli> {
+    const manifest = JSON.parse(
+      await readFile(join(PackedCli.PACKAGE_DIRECTORY, 'package.json'), 'utf8')
+    ) as { name: string; version: string };
+    const tarball = join(
+      PackedCli.PACKAGE_DIRECTORY,
+      'dist',
+      'js',
+      `${manifest.name}-${manifest.version}.tgz`
     );
-    const [packed] = JSON.parse(stdout) as {
-      filename: string;
-      files: { path: string }[];
-    }[];
-    return new PackedCli(
-      directory,
-      join(directory, packed.filename),
-      packed.files.map((file) => file.path).sort()
-    );
+    await access(tarball).catch(() => {
+      throw new Error(
+        `${tarball} does not exist: run "npx projen test:e2e", which builds it first.`
+      );
+    });
+    const { stdout } = await PackedCli.execFileAsync('tar', ['-tzf', tarball]);
+    const files = stdout
+      .split('\n')
+      .filter((line) => line.length > 0 && !line.endsWith('/'))
+      .map((line) => line.replace(/^package\//, ''))
+      .sort();
+    return new PackedCli(tarball, files);
   }
 
   private static readonly execFileAsync = promisify(execFile);
 
   /**
-   * @param directory the temporary directory that holds the tarball
-   * @param tarball path of the packed tarball
-   * @param files the paths the tarball contains
+   * @param tarball path of the tarball
+   * @param files the paths the tarball contains, relative to the package root
    */
   private constructor(
-    private readonly directory: string,
     public readonly tarball: string,
     public readonly files: readonly string[]
   ) {}
-
-  /**
-   * Removes the tarball.
-   */
-  public async dispose(): Promise<void> {
-    await rm(this.directory, { recursive: true, force: true });
-  }
 }

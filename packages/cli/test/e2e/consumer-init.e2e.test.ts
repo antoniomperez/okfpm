@@ -1,17 +1,15 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { ConsumerRepository } from '../support/consumer-repository.js';
 import { PackedCli } from '../support/packed-cli.js';
 
-describe('okfpm installed from its npm tarball in a consumer repository', () => {
+describe('okfpm installed from its release tarball in a consumer repository', () => {
   let cli: PackedCli;
 
   beforeAll(async () => {
-    cli = await PackedCli.pack();
+    cli = await PackedCli.load();
   });
-
-  afterAll(async () => cli?.dispose());
 
   it('ships only the bundled executable, the library and the type declarations', async () => {
     expect(cli.files).toContain('assets/bin/okfpm.mjs');
