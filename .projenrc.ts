@@ -28,9 +28,23 @@ const project = new typescript.TypeScriptProject({
     },
   },
   // deps: [],                /* Runtime dependencies of this module. */
-  // description: undefined,  /* The description is just a string that helps people understand the purpose of the package. */
+  description:
+    'CLI package manager for Google OKF bundles: build them into artifacts, publish them to OCI registries and pull them anywhere.',
   // devDeps: [],             /* Build dependencies for this module. */
-  // packageName: undefined,  /* The "name" in package.json. */
+  packageName: 'okfpm',
+  keywords: [
+    'okf',
+    'google-okf',
+    'okf-bundle',
+    'package-manager',
+    'cli',
+    'oci',
+    'oci-registry',
+    'oci-artifact',
+    'oras',
+    'bundle',
+    'registry',
+  ],
   release: true,
   releaseTrigger: ReleaseTrigger.workflowDispatch(),
   releasableCommits: ReleasableCommits.featuresAndFixes(),

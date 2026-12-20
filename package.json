@@ -1,5 +1,6 @@
 {
   "name": "okfpm",
+  "description": "CLI package manager for Google OKF bundles: build them into artifacts, publish them to OCI registries and pull them anywhere.",
   "scripts": {
     "build": "projen build",
     "bump": "projen bump",
@@ -42,6 +43,19 @@
     "typescript": "~5.9.0"
   },
   "pnpm": {},
+  "keywords": [
+    "bundle",
+    "cli",
+    "google-okf",
+    "oci",
+    "oci-artifact",
+    "oci-registry",
+    "okf",
+    "okf-bundle",
+    "oras",
+    "package-manager",
+    "registry"
+  ],
   "devEngines": {
     "packageManager": {
       "name": "pnpm",
