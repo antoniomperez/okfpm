@@ -218,11 +218,29 @@
       "description": "Run the end-to-end tests",
       "steps": [
         {
-          "spawn": "bundle"
+          "spawn": "test:e2e:prepare"
         },
         {
           "exec": "vitest run --project e2e --reporter=default --reporter=junit --outputFile.junit=test-reports/e2e.xml",
           "receiveArgs": true
+        }
+      ]
+    },
+    "test:e2e:prepare": {
+      "name": "test:e2e:prepare",
+      "description": "Build the release tarball the end-to-end tests install",
+      "steps": [
+        {
+          "spawn": "pre-compile"
+        },
+        {
+          "spawn": "compile"
+        },
+        {
+          "spawn": "post-compile"
+        },
+        {
+          "spawn": "package"
         }
       ]
     },

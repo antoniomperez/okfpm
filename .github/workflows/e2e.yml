@@ -32,9 +32,9 @@ jobs:
       - name: Install dependencies
         id: install_dependencies
         run: pnpm install --frozen-lockfile
-      - name: Bundle
-        id: bundle
-        run: pnpm exec projen bundle
+      - name: Build the release tarball
+        id: build_the_release_tarball
+        run: pnpm exec projen test:e2e:prepare
         working-directory: packages/cli
       - name: Setup Node.js ${{ matrix.node }}
         id: setup_node_js_matrix_node

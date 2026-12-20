@@ -23,6 +23,7 @@
     "registry:stop": "projen registry:stop",
     "test": "projen test",
     "test:e2e": "projen test:e2e",
+    "test:e2e:prepare": "projen test:e2e:prepare",
     "test:integration": "projen test:integration",
     "test:update": "projen test:update",
     "test:watch": "projen test:watch",
