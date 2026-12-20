@@ -45,6 +45,16 @@ describe('ProjectInstaller', () => {
     expect(await readFile(layout.indexPath, 'utf8')).toContain(
       'No bundles are installed yet'
     );
+    expect(await readFile(layout.lockPath, 'utf8')).toBe(
+      'lockfileVersion: 1\nbundles: {}\n'
+    );
+  });
+
+  it('writes agent instructions into a directory that does not exist yet', async () => {
+    await scenario.installer().init(['docs/agents/AGENTS.md']);
+    expect(
+      await readFile(scenario.layout.resolve('docs/agents/AGENTS.md'), 'utf8')
+    ).toContain('<!-- okfpm:begin');
   });
 
   it('keeps an existing agents file and only maintains its block', async () => {
