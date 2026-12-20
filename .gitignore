@@ -51,4 +51,7 @@ jspm_packages/
 !/plugins/okfpm/.claude-plugin/plugin.json
 !/plugins/okfpm/package.json
 !/.claude-plugin/marketplace.json
+/dist/changelog.md
+/dist/version.txt
+!/.github/workflows/release.yml
 !/.projenrc.ts
