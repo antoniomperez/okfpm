@@ -28,46 +28,6 @@
         }
       ]
     },
-    "bump": {
-      "name": "bump",
-      "description": "Bumps version based on latest git tag and generates a changelog entry",
-      "env": {
-        "OUTFILE": "package.json",
-        "CHANGELOG": "dist/changelog.md",
-        "BUMPFILE": "dist/version.txt",
-        "RELEASETAG": "dist/releasetag.txt",
-        "RELEASE_TAG_PREFIX": "",
-        "BUMP_PACKAGE": "commit-and-tag-version@^13"
-      },
-      "steps": [
-        {
-          "builtin": "release/resolve-latest-tag",
-          "outputEnv": "LATEST_TAG"
-        },
-        {
-          "spawn": "bump:releasable-commits",
-          "outputEnv": "RELEASABLE_COMMITS",
-          "condition": "git rev-parse --verify --quiet \"refs/tags/$LATEST_TAG\""
-        },
-        {
-          "builtin": "release/suggest-version-bump",
-          "outputEnv": "SUGGESTED_BUMP"
-        },
-        {
-          "builtin": "release/apply-version-bump"
-        }
-      ],
-      "condition": "git log --oneline -1 | grep -v \"chore(release):\" > /dev/null"
-    },
-    "bump:releasable-commits": {
-      "name": "bump:releasable-commits",
-      "description": "Print the releasable commits since the latest release",
-      "steps": [
-        {
-          "exec": "git log --no-merges --oneline $LATEST_TAG..HEAD -E --grep '^(feat|fix){1}(\\([^()[:space:]]+\\))?(!)?:[[:blank:]]+.+'"
-        }
-      ]
-    },
     "clobber": {
       "name": "clobber",
       "description": "hard resets to HEAD of origin and cleans the local repo",
@@ -114,10 +74,8 @@
       "description": "Only compile",
       "steps": [
         {
-          "execArgs": [
-            "tsc",
-            "--build"
-          ]
+          "exec": "tsc --noEmit",
+          "name": "Type-check the projen components"
         }
       ]
     },
@@ -163,10 +121,9 @@
             "--fix",
             "--no-error-on-unmatched-pattern",
             "$@",
-            "src",
+            "projenrc",
             "test",
             "build-tools",
-            "projenrc",
             ".projenrc.ts"
           ],
           "receiveArgs": true
@@ -193,28 +150,17 @@
     },
     "package": {
       "name": "package",
-      "description": "Creates the distribution package",
-      "steps": [
-        {
-          "execArgs": [
-            "mkdir",
-            "-p",
-            "dist/js"
-          ]
-        },
-        {
-          "execArgs": [
-            "pnpm",
-            "pack",
-            "--pack-destination",
-            "dist/js"
-          ]
-        }
-      ]
+      "description": "Creates the distribution package"
     },
     "post-compile": {
       "name": "post-compile",
-      "description": "Runs after successful compilation"
+      "description": "Runs after successful compilation",
+      "steps": [
+        {
+          "exec": "pnpm --recursive --workspace-concurrency=1 run build",
+          "name": "Build every workspace package"
+        }
+      ]
     },
     "post-upgrade": {
       "name": "post-upgrade",
@@ -224,45 +170,12 @@
       "name": "pre-compile",
       "description": "Prepare the project for compilation"
     },
-    "release": {
-      "name": "release",
-      "description": "Prepare a release from \"main\" branch",
-      "env": {
-        "RELEASE": "true"
-      },
-      "steps": [
-        {
-          "execArgs": [
-            "rm",
-            "-fr",
-            "dist"
-          ]
-        },
-        {
-          "spawn": "bump"
-        },
-        {
-          "spawn": "build"
-        },
-        {
-          "spawn": "unbump"
-        },
-        {
-          "exec": "git diff --ignore-space-at-eol --exit-code"
-        }
-      ],
-      "condition": "git log --oneline -1 | grep -v \"chore(release):\" > /dev/null"
-    },
     "test": {
       "name": "test",
       "description": "Run tests",
       "steps": [
         {
-          "execArgs": [
-            "jest",
-            "--passWithNoTests",
-            "--updateSnapshot"
-          ],
+          "exec": "vitest run --project unit --coverage --reporter=default --reporter=junit --outputFile.junit=test-reports/unit.xml",
           "receiveArgs": true
         },
         {
@@ -270,32 +183,33 @@
         }
       ]
     },
-    "test:watch": {
-      "name": "test:watch",
-      "description": "Run jest in watch mode",
+    "test:integration": {
+      "name": "test:integration",
+      "description": "Run the integration tests",
       "steps": [
         {
-          "execArgs": [
-            "jest",
-            "--watch"
-          ]
+          "exec": "vitest run --project integration --reporter=default --reporter=junit --outputFile.junit=test-reports/integration.xml",
+          "receiveArgs": true
         }
       ]
     },
-    "unbump": {
-      "name": "unbump",
-      "description": "Restores version to 0.0.0",
-      "env": {
-        "OUTFILE": "package.json",
-        "CHANGELOG": "dist/changelog.md",
-        "BUMPFILE": "dist/version.txt",
-        "RELEASETAG": "dist/releasetag.txt",
-        "RELEASE_TAG_PREFIX": "",
-        "BUMP_PACKAGE": "commit-and-tag-version@^13"
-      },
+    "test:update": {
+      "name": "test:update",
+      "description": "Run the unit tests and update their snapshots",
       "steps": [
         {
-          "builtin": "release/reset-version"
+          "exec": "vitest run --project unit --update",
+          "receiveArgs": true
+        }
+      ]
+    },
+    "test:watch": {
+      "name": "test:watch",
+      "description": "Run the unit tests in watch mode",
+      "steps": [
+        {
+          "exec": "vitest --project unit",
+          "receiveArgs": true
         }
       ]
     },
@@ -316,7 +230,7 @@
             "--peer",
             "--no-deprecated",
             "--dep=dev,prod,peer,optional",
-            "--filter=@types/jest,eslint-config-prettier,eslint-import-resolver-typescript,eslint-plugin-import,eslint-plugin-prettier,jest,prettier,projen,ts-jest,ts-node"
+            "--filter=eslint-config-prettier,eslint-import-resolver-typescript,eslint-plugin-import,eslint-plugin-prettier,prettier,projen,ts-node"
           ]
         },
         {
@@ -326,24 +240,21 @@
           "execArgs": [
             "pnpm",
             "update",
-            "@types/jest",
             "@types/node",
             "@typescript-eslint/eslint-plugin",
             "@typescript-eslint/parser",
-            "commit-and-tag-version",
+            "@vitest/coverage-v8",
             "constructs",
             "eslint-config-prettier",
             "eslint-import-resolver-typescript",
             "eslint-plugin-import",
             "eslint-plugin-prettier",
             "eslint",
-            "jest",
-            "jest-junit",
             "prettier",
             "projen",
-            "ts-jest",
             "ts-node",
-            "typescript"
+            "typescript",
+            "vitest"
           ]
         },
         {
