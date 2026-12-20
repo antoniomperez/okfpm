@@ -65,36 +65,30 @@ export const register: Register = (on) => {
         text: 'This project has no .okf/okfpm.yaml: run `okfpm init` to start using OKF bundles.',
       };
     }
-    const refresh = async (): Promise<void> => {
-      const bundled = `${$.plugin.root}/${OkfpmReport.BUNDLED_CLI}`;
-      const command = OkfpmReport.command(
-        await $.fs.stat(bundled).then(() => bundled, () => null)
-      );
-      const list = await $.process
-        .run([...command, 'list', '--json'], { cwd: root })
-        .then((ran) => ran.stdout, () => '');
-      const verify = await $.process
-        .run([...command, 'verify', '--json'], { cwd: root })
-        .then((ran) => ran.stdout, () => '');
-      const outdated = await $.process
-        .run([...command, 'outdated', '--json'], { cwd: root, timeoutMs: 60_000 })
-        .then((ran) => ran.stdout, () => '');
-      await update($, details, (previous) =>
-        OkfpmReport.details(list, outdated, verify, previous)
-      );
-      await update($, authored, () => OkfpmReport.authored(list));
-      await update($, status, (previous) =>
-        OkfpmReport.status(verify, outdated, previous)
-      );
-    };
+    const bundled = `${$.plugin.root}/${OkfpmReport.BUNDLED_CLI}`;
+    const command = OkfpmReport.command(
+      await $.fs.stat(bundled).then(() => bundled, () => null)
+    );
+    const list = await $.process
+      .run([...command, 'list', '--json'], { cwd: root })
+      .then((ran) => ran.stdout, () => '');
+    const verify = await $.process
+      .run([...command, 'verify', '--json'], { cwd: root })
+      .then((ran) => ran.stdout, () => '');
+    const outdated = await $.process
+      .run([...command, 'outdated', '--json'], { cwd: root, timeoutMs: 60_000 })
+      .then((ran) => ran.stdout, () => '');
+    await update($, details, (previous) =>
+      OkfpmReport.details(list, outdated, verify, previous)
+    );
+    await update($, authored, () => OkfpmReport.authored(list));
+    await update($, status, (previous) =>
+      OkfpmReport.status(verify, outdated, previous)
+    );
     const isOpen = (await $.ui.panes()).some((pane) => pane.id === PANE);
     if (isOpen) {
-      $.clock.after(0, () => {
-        void refresh();
-      });
-      return { text: 'Refreshing the OKF bundles panel.' };
+      return { text: 'Refreshed the OKF bundles panel.' };
     }
-    await refresh();
     await $.ui.open({ id: PANE, title: PANE_TITLE });
     return { text: 'Opened the OKF bundles panel.' };
   }).catch(($, e, next) => ({
@@ -228,7 +222,29 @@ export const register: Register = (on) => {
           <Button
             key="refresh"
             label="Refresh"
-            onPress={() => $.command.run({ command: 'okfpm' })}
+            onPress={async () => {
+              const root = await $.session.root();
+              const bundled = `${$.plugin.root}/${OkfpmReport.BUNDLED_CLI}`;
+              const command = OkfpmReport.command(
+                await $.fs.stat(bundled).then(() => bundled, () => null)
+              );
+              const list = await $.process
+                .run([...command, 'list', '--json'], { cwd: root })
+                .then((ran) => ran.stdout, () => '');
+              const verify = await $.process
+                .run([...command, 'verify', '--json'], { cwd: root })
+                .then((ran) => ran.stdout, () => '');
+              const outdated = await $.process
+                .run([...command, 'outdated', '--json'], { cwd: root, timeoutMs: 60_000 })
+                .then((ran) => ran.stdout, () => '');
+              await update($, details, (previous) =>
+                OkfpmReport.details(list, outdated, verify, previous)
+              );
+              await update($, authored, () => OkfpmReport.authored(list));
+              await update($, status, (previous) =>
+                OkfpmReport.status(verify, outdated, previous)
+              );
+            }}
           />
         </Box>
         <Box flexDirection="column" gap={1} overflowY="scroll">
