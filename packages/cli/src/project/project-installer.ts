@@ -74,6 +74,43 @@ export interface VerificationProblem {
 }
 
 /**
+ * A bundle of the manifest compared with the versions its repository offers, as reported by
+ * {@link ProjectInstaller.outdated}.
+ */
+export interface OutdatedBundle {
+  /**
+   * The bundle name.
+   */
+  readonly name: string;
+
+  /**
+   * The requirement, as written in `okfpm.yaml`.
+   */
+  readonly requirement: string;
+
+  /**
+   * The tag the lock file pins, `undefined` when the bundle is not locked yet.
+   */
+  readonly current?: string;
+
+  /**
+   * The tag the requirement resolves to now, which `okfpm update` would install.
+   */
+  readonly wanted: string;
+
+  /**
+   * The highest semver tag of the repository, which may be outside the requirement.
+   */
+  readonly latest?: string;
+
+  /**
+   * Whether `okfpm update` would install another artifact: a newer tag, or the same tag moved to
+   * another digest.
+   */
+  readonly updateAvailable: boolean;
+}
+
+/**
  * The state of an installed bundle compared with its expected content.
  */
 type InstalledState = 'missing' | 'intact' | 'modified';
@@ -233,6 +270,38 @@ export class ProjectInstaller {
       options,
       targets
     );
+  }
+
+  /**
+   * Compares every bundle of the manifest with the tags of its repository, without changing the
+   * project.
+   *
+   * @returns one entry per bundle of the manifest, in manifest order
+   */
+  public async outdated(): Promise<OutdatedBundle[]> {
+    const manifest = await ProjectManifest.load(this.layout.manifestPath);
+    const lock = await ProjectLock.load(this.layout.lockPath);
+    const report: OutdatedBundle[] = [];
+    for (const requirement of manifest.bundles) {
+      const tags = await this.registry.listTags(requirement.repository);
+      const wanted = this.resolver.resolve(requirement, tags);
+      const entry = lock.get(requirement.name);
+      const locked =
+        entry?.requirement === requirement.specification ? entry : undefined;
+      report.push({
+        name: requirement.name,
+        requirement: requirement.specification,
+        current: locked?.reference.tag,
+        wanted,
+        latest: this.resolver.latest(tags),
+        updateAvailable:
+          locked?.reference.tag !== wanted ||
+          !(
+            await this.fetcher.inspect(requirement.repository.withTag(wanted))
+          ).digest.equals(locked.reference.digest!),
+      });
+    }
+    return report;
   }
 
   /**
