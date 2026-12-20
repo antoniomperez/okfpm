@@ -1,6 +1,7 @@
 export * from './claude-marketplace';
 export * from './claude-plugin';
 export * from './code-style';
+export * from './integration-tests';
 export * from './okfpm-cli-project';
 export * from './okfpm-root-project';
 export * from './release-version';

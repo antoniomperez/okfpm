@@ -19,6 +19,8 @@
     "package": "projen package",
     "post-compile": "projen post-compile",
     "pre-compile": "projen pre-compile",
+    "registry:start": "projen registry:start",
+    "registry:stop": "projen registry:stop",
     "test": "projen test",
     "test:integration": "projen test:integration",
     "test:update": "projen test:update",

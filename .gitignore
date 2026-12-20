@@ -54,4 +54,5 @@ jspm_packages/
 /dist/changelog.md
 /dist/version.txt
 !/.github/workflows/release.yml
+!/.github/workflows/integration.yml
 !/.projenrc.ts
