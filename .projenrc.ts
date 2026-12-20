@@ -2,6 +2,7 @@ import {
   ClaudeMarketplace,
   ClaudePlugin,
   CodeStyle,
+  IntegrationTests,
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
@@ -46,6 +47,11 @@ new UnifiedRelease(root, {
   packages: [cli],
   plugins: [plugin],
   credentials: root.credentials,
+  pnpmVersion: CodeStyle.PNPM_VERSION,
+});
+
+new IntegrationTests(root, {
+  project: cli,
   pnpmVersion: CodeStyle.PNPM_VERSION,
 });
 

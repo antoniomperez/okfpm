@@ -182,6 +182,24 @@
         }
       ]
     },
+    "registry:start": {
+      "name": "registry:start",
+      "description": "Start a local OCI registry for the integration tests",
+      "steps": [
+        {
+          "exec": "docker run --detach --rm --publish 5050:5000 --name okfpm-test-registry registry:2"
+        }
+      ]
+    },
+    "registry:stop": {
+      "name": "registry:stop",
+      "description": "Stop the local OCI registry",
+      "steps": [
+        {
+          "exec": "docker stop okfpm-test-registry"
+        }
+      ]
+    },
     "test": {
       "name": "test",
       "description": "Run tests",

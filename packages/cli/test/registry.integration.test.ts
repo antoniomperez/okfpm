@@ -1,0 +1,62 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { BundleFixture } from './support/bundle-fixture.js';
+import { BundledCli } from './support/bundled-cli.js';
+
+const registry = process.env.OKFPM_TEST_REGISTRY;
+
+describe.skipIf(!registry || !BundledCli.isBuilt)(
+  'bundled CLI against a real OCI registry',
+  () => {
+    let fixture: BundleFixture;
+
+    afterEach(async () => fixture?.dispose());
+
+    it('pushes, inspects and pulls a bundle byte for byte', async () => {
+      fixture = await BundleFixture.create();
+      const reference = `${registry}/okfpm-test/runbooks:${Date.now()}`;
+      const pushed = await BundledCli.exec(
+        'push',
+        fixture.bundleDirectory,
+        reference,
+        '--plain-http'
+      );
+      expect(pushed.stdout).toMatch(/^Pushed .+@sha256:[a-f0-9]{64}/);
+
+      const inspected = await BundledCli.exec(
+        'inspect',
+        reference,
+        '--json',
+        '--plain-http'
+      );
+      expect(JSON.parse(inspected.stdout).manifest.artifactType).toBe(
+        'application/vnd.okfpm.bundle.v1'
+      );
+
+      const target = join(fixture.root, 'pulled');
+      await BundledCli.exec('pull', reference, target, '--plain-http');
+      for (const [path, content] of Object.entries(BundleFixture.VALID)) {
+        expect(await readFile(join(target, path), 'utf8')).toBe(content);
+      }
+    });
+
+    it('publishes the same digest twice', async () => {
+      fixture = await BundleFixture.create();
+      const reference = `${registry}/okfpm-test/runbooks:same`;
+      const first = await BundledCli.exec(
+        'push',
+        fixture.bundleDirectory,
+        reference,
+        '--plain-http'
+      );
+      const second = await BundledCli.exec(
+        'push',
+        fixture.bundleDirectory,
+        reference,
+        '--plain-http'
+      );
+      expect(second.stdout).toBe(first.stdout);
+    });
+  }
+);
