@@ -56,4 +56,7 @@ jspm_packages/
 !/.github/workflows/release.yml
 !/.github/workflows/integration.yml
 !/.github/workflows/e2e.yml
+!/plugins/okfpm/hooks/hooks.json
+!/.github/workflows/plugins.yml
+/plugins/okfpm/node_modules/
 !/.projenrc.ts

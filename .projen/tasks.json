@@ -192,6 +192,33 @@
       "name": "package",
       "description": "Creates the distribution package"
     },
+    "plugin:link": {
+      "name": "plugin:link",
+      "description": "Install the locally built packages into the okfpm plugin",
+      "steps": [
+        {
+          "exec": "pnpm --filter okfpm run test:e2e:prepare"
+        },
+        {
+          "exec": "npm install --prefix plugins/okfpm --no-save --no-package-lock --no-audit --no-fund --offline packages/cli/dist/js/okfpm-0.0.0.tgz"
+        }
+      ]
+    },
+    "plugin:validate": {
+      "name": "plugin:validate",
+      "description": "Validate the Claude Code marketplace and its plugins (needs Claude Code installed)",
+      "steps": [
+        {
+          "exec": "claude plugin validate ."
+        },
+        {
+          "exec": "claude plugin validate plugins/okfpm"
+        },
+        {
+          "exec": "claude plugin test plugins/okfpm"
+        }
+      ]
+    },
     "post-compile": {
       "name": "post-compile",
       "description": "Runs after successful compilation",

@@ -3,8 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Testing } from 'projen';
 import {
+  ClaudeCodeHooksProject,
   ClaudeMarketplace,
   ClaudePlugin,
+  ClaudePluginValidation,
   CodeStyle,
   EndToEndTests,
   IntegrationTests,
@@ -63,11 +65,41 @@ export class MonorepoFixture {
         project: cli,
         pnpmVersion: CodeStyle.PNPM_VERSION,
       });
-      new EndToEndTests(root, {
+      const e2e = new EndToEndTests(root, {
         project: cli,
         pnpmVersion: CodeStyle.PNPM_VERSION,
         buildNodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
         nodeVersions: [CodeStyle.MIN_NODE_VERSION, '24'],
+      });
+      const hooks = new ClaudeCodeHooksProject({
+        parent: root,
+        plugin,
+        cliPackageName: 'okfpm',
+      });
+      plugin.addHook(
+        'PreToolUse',
+        hooks.hook('pre-tool-use', {
+          matcher: 'Edit|Write|MultiEdit|NotebookEdit',
+          timeout: 10,
+        })
+      );
+      plugin.addHook(
+        'SessionStart',
+        hooks.hook('session-start', { matcher: 'startup|resume' })
+      );
+      plugin.addHook('Stop', hooks.hook('stop'));
+      plugin.addMod({
+        module: './okfpm-mod.tsx',
+        types: './types/index.d.ts',
+      });
+      new ClaudePluginValidation(root, {
+        marketplace,
+        nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+      });
+      plugin.addLocalPackageTask({
+        taskName: 'plugin:link',
+        buildCommand: `pnpm --filter okfpm run ${e2e.prepareTask.name}`,
+        tarball: `packages/cli/dist/js/okfpm-${version}.tgz`,
       });
       return new MonorepoFixture(Testing.synth(root, { parseJson: true }));
     } finally {
