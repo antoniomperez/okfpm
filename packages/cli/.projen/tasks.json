@@ -213,6 +213,19 @@
         }
       ]
     },
+    "test:e2e": {
+      "name": "test:e2e",
+      "description": "Run the end-to-end tests",
+      "steps": [
+        {
+          "spawn": "bundle"
+        },
+        {
+          "exec": "vitest run --project e2e --reporter=default --reporter=junit --outputFile.junit=test-reports/e2e.xml",
+          "receiveArgs": true
+        }
+      ]
+    },
     "test:integration": {
       "name": "test:integration",
       "description": "Run the integration tests",

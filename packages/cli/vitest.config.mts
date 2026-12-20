@@ -47,6 +47,22 @@ export default defineConfig({
             "dist/**"
           ]
         }
+      },
+      {
+        "extends": true,
+        "test": {
+          "name": "e2e",
+          "include": [
+            "test/**/*.e2e.test.ts"
+          ],
+          "exclude": [
+            "node_modules/**",
+            "lib/**",
+            "dist/**"
+          ],
+          "testTimeout": 120000,
+          "hookTimeout": 120000
+        }
       }
     ]
   }

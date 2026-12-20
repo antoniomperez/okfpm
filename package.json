@@ -22,6 +22,7 @@
     "release:shrinkwrap": "projen release:shrinkwrap",
     "release:sync-version": "projen release:sync-version",
     "test": "projen test",
+    "test:e2e": "projen test:e2e",
     "test:integration": "projen test:integration",
     "test:update": "projen test:update",
     "test:watch": "projen test:watch",
