@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs';
-import { readFile } from 'node:fs/promises';
+import { readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Application } from '../../src/cli/application.js';
@@ -107,5 +107,91 @@ describe('okfpm command line', () => {
   it('prints its version', async () => {
     const cli = new CliHarness();
     expect(await cli.run('--version')).toBe(0);
+  });
+});
+
+describe('okfpm project commands', () => {
+  let fixture: BundleFixture;
+
+  afterEach(async () => fixture?.dispose());
+
+  it('add, verify, update and remove bundles of a project', async () => {
+    fixture = await BundleFixture.create();
+    const output = new MemoryOutput();
+    const registry = new FakeRegistry();
+    const project = join(fixture.root, 'project');
+    const run = (...args: string[]): Promise<number> =>
+      Application.create({
+        output,
+        environment: { OKFPM_CACHE_DIR: join(fixture.root, 'cache') },
+        fetchFunction: registry.fetch,
+      }).run(['node', 'okfpm', ...args]);
+    const reference = `${FakeRegistry.HOST}/acme/runbooks`;
+
+    expect(
+      await run('push', fixture.bundleDirectory, `${reference}:1.0.0`)
+    ).toBe(0);
+    expect(await run('init', '-C', project, '--agents-file', 'AGENTS.md')).toBe(
+      0
+    );
+    expect(await run('add', `${reference}:^1`, '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe('+ runbooks@1.0.0');
+    expect(await readFile(join(project, 'AGENTS.md'), 'utf8')).toContain(
+      '.okf/index.md'
+    );
+    expect(existsSync(join(project, 'CLAUDE.md'))).toBe(false);
+
+    expect(await run('verify', '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe('Every installed bundle is intact.');
+
+    expect(
+      await run('push', fixture.bundleDirectory, `${reference}:1.1.0`)
+    ).toBe(0);
+    expect(await run('install', '-C', project, '--frozen-lockfile')).toBe(0);
+    expect(output.infos.at(-1)).toBe('Up to date (1 bundle(s)).');
+    expect(await run('update', 'runbooks', '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe('+ runbooks@1.1.0');
+
+    expect(await run('remove', 'runbooks', '-C', project)).toBe(0);
+    expect(output.infos.at(-1)).toBe('- runbooks');
+    expect(await run('verify', '-C', project, '--json')).toBe(0);
+    expect(output.values.at(-1)).toEqual({ valid: true, problems: [] });
+  });
+
+  it('fails verification when a bundle is missing', async () => {
+    fixture = await BundleFixture.create();
+    const output = new MemoryOutput();
+    const registry = new FakeRegistry();
+    const project = join(fixture.root, 'project');
+    const run = (...args: string[]): Promise<number> =>
+      Application.create({
+        output,
+        environment: { OKFPM_CACHE_DIR: join(fixture.root, 'cache') },
+        fetchFunction: registry.fetch,
+      }).run(['node', 'okfpm', ...args]);
+
+    expect(
+      await run(
+        'push',
+        fixture.bundleDirectory,
+        `${FakeRegistry.HOST}/acme/runbooks:1.0.0`
+      )
+    ).toBe(0);
+    expect(
+      await run(
+        'add',
+        `${FakeRegistry.HOST}/acme/runbooks:1.0.0`,
+        '-n',
+        'kb',
+        '-C',
+        project
+      )
+    ).toBe(0);
+    await rm(join(project, '.okf', 'kb'), { recursive: true, force: true });
+    expect(await run('verify', '-C', project)).toBe(1);
+    expect(output.errors).toEqual([
+      '.okf/kb is not installed: run "okfpm install"',
+      '1 bundle(s) failed verification.',
+    ]);
   });
 });

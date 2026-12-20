@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
 /**
@@ -23,7 +24,7 @@ export class BundledCli {
   }
 
   /**
-   * Runs the executable with isolated Docker credentials.
+   * Runs the executable with isolated Docker credentials and a private cache.
    *
    * @param args the command line arguments
    */
@@ -34,7 +35,11 @@ export class BundledCli {
       process.execPath,
       [BundledCli.PATH, ...args],
       {
-        env: { ...process.env, DOCKER_CONFIG: '/nonexistent' },
+        env: {
+          ...process.env,
+          DOCKER_CONFIG: '/nonexistent',
+          OKFPM_CACHE_DIR: join(tmpdir(), 'okfpm-integration-cache'),
+        },
       }
     );
   }

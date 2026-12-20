@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { chmod, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { BundleFixture } from './support/bundle-fixture.js';
@@ -57,6 +57,62 @@ describe.skipIf(!registry || !BundledCli.isBuilt)(
         '--plain-http'
       );
       expect(second.stdout).toBe(first.stdout);
+    });
+
+    it('installs a bundle in a project and detects local changes', async () => {
+      fixture = await BundleFixture.create();
+      const repository = `${registry}/okfpm-test/consumer`;
+      const project = join(fixture.root, 'project');
+      await BundledCli.exec(
+        'push',
+        fixture.bundleDirectory,
+        `${repository}:1.0.0`,
+        '--plain-http'
+      );
+      await BundledCli.exec(
+        'push',
+        fixture.bundleDirectory,
+        `${repository}:1.1.0`,
+        '--plain-http'
+      );
+
+      const added = await BundledCli.exec(
+        'add',
+        `${repository}:~1.0`,
+        '-n',
+        'kb',
+        '-C',
+        project,
+        '--plain-http'
+      );
+      expect(added.stdout.trim()).toBe('+ kb@1.0.0');
+      const verified = await BundledCli.exec(
+        'verify',
+        '-C',
+        project,
+        '--plain-http'
+      );
+      expect(verified.stdout.trim()).toBe('Every installed bundle is intact.');
+
+      const index = join(project, '.okf', 'kb', 'index.md');
+      await chmod(index, 0o644);
+      await writeFile(index, 'tampered');
+      await expect(
+        BundledCli.exec('verify', '-C', project, '--plain-http')
+      ).rejects.toMatchObject({
+        stderr: expect.stringContaining('modified: index.md'),
+      });
+      await BundledCli.exec(
+        'install',
+        '-C',
+        project,
+        '--frozen-lockfile',
+        '--force',
+        '--plain-http'
+      );
+      expect(await readFile(index, 'utf8')).toBe(
+        BundleFixture.VALID['index.md']
+      );
     });
   }
 );
