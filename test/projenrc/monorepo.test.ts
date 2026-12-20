@@ -221,9 +221,15 @@ describe('okfpm monorepo synthesis', () => {
   });
 
   describe('EndToEndTests component', () => {
-    it('bundles the package before the end-to-end tests', () => {
+    it('builds the release tarball before the end-to-end tests', () => {
       const tasks = monorepo.file('packages/cli/.projen/tasks.json').tasks;
-      expect(tasks['test:e2e'].steps[0]).toEqual({ spawn: 'bundle' });
+      expect(tasks['test:e2e'].steps[0]).toEqual({ spawn: 'test:e2e:prepare' });
+      expect(tasks['test:e2e:prepare'].steps).toEqual([
+        { spawn: 'pre-compile' },
+        { spawn: 'compile' },
+        { spawn: 'post-compile' },
+        { spawn: 'package' },
+      ]);
     });
 
     it('builds once and runs the tests on the oldest supported and the newest Node.js', () => {
@@ -248,7 +254,7 @@ describe('okfpm monorepo synthesis', () => {
       ]);
       expect(steps.map((step) => step.run).filter(Boolean)).toEqual([
         'pnpm install --frozen-lockfile',
-        'pnpm exec projen bundle',
+        'pnpm exec projen test:e2e:prepare',
         'node_modules/.bin/vitest run --project e2e --reporter=default --reporter=junit --outputFile.junit=test-reports/e2e.xml --reporter=github-actions',
       ]);
       const upload = steps.find((step) =>
