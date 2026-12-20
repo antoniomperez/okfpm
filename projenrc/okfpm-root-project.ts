@@ -61,6 +61,7 @@ export class OkfpmRootProject extends typescript.TypeScriptProject {
       pnpmVersion: CodeStyle.PNPM_VERSION,
       typescriptVersion: CodeStyle.TYPESCRIPT_VERSION,
       minNodeVersion: CodeStyle.MIN_NODE_VERSION,
+      workflowNodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
       projenrcTs: true,
       srcdir: 'projenrc',
       sampleCode: false,
