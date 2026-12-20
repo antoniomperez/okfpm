@@ -1,0 +1,84 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { Testing } from 'projen';
+import {
+  ClaudeMarketplace,
+  ClaudePlugin,
+  CodeStyle,
+  IntegrationTests,
+  OkfpmCliProject,
+  OkfpmRootProject,
+  ReleaseVersion,
+  UnifiedRelease,
+} from '../../projenrc';
+
+/**
+ * The monorepo as `.projenrc.ts` builds it, synthesized into a temporary directory.
+ */
+export class MonorepoFixture {
+  /**
+   * Builds and synthesizes the monorepo.
+   *
+   * @param version the shared release version
+   */
+  public static synth(version: string = '1.4.0'): MonorepoFixture {
+    const previous = process.cwd();
+    const outdir = mkdtempSync(join(tmpdir(), 'okfpm-projenrc-'));
+    process.chdir(outdir);
+    try {
+      const releaseVersion = new ReleaseVersion(version);
+      const repository = 'https://github.com/example/okfpm';
+      const owner = { name: 'example' };
+      const root = new OkfpmRootProject({ repository });
+      const cli = new OkfpmCliProject({
+        parent: root,
+        version: releaseVersion,
+        repository,
+      });
+      const plugin = new ClaudePlugin(root, {
+        name: 'okfpm',
+        description: 'Plugin',
+        version: releaseVersion,
+        author: owner,
+        dependencies: [{ name: 'okf', marketplace: 'open-knowledge-format' }],
+        npmDependencies: { okfpm: releaseVersion.value },
+      });
+      const marketplace = new ClaudeMarketplace(root, {
+        name: 'okfpm',
+        description: 'Marketplace',
+        version: releaseVersion,
+        owner,
+        allowCrossMarketplaceDependenciesOn: ['open-knowledge-format'],
+      });
+      marketplace.addPlugin(plugin);
+      new UnifiedRelease(root, {
+        packages: [cli],
+        plugins: [plugin],
+        credentials: root.credentials,
+        pnpmVersion: CodeStyle.PNPM_VERSION,
+      });
+      new IntegrationTests(root, {
+        project: cli,
+        pnpmVersion: CodeStyle.PNPM_VERSION,
+      });
+      return new MonorepoFixture(Testing.synth(root, { parseJson: true }));
+    } finally {
+      process.chdir(previous);
+    }
+  }
+
+  private constructor(public readonly files: Record<string, any>) {}
+
+  /**
+   * Returns a synthesized file.
+   *
+   * @param path path of the file, relative to the root
+   */
+  public file(path: string): any {
+    if (!(path in this.files)) {
+      throw new Error(`${path} was not synthesized.`);
+    }
+    return this.files[path];
+  }
+}

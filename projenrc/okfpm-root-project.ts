@@ -69,6 +69,7 @@ export class OkfpmRootProject extends typescript.TypeScriptProject {
       typecheckTests: true,
       prettier: true,
       prettierOptions: CodeStyle.prettierOptions,
+      devDeps: ['yaml@^2'],
       pnpmOptions: {
         workspaceYamlOptions: {
           packages: options.workspacePackages ?? ['packages/*'],
