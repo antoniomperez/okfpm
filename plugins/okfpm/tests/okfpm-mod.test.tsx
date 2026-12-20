@@ -205,7 +205,8 @@ test('/okfpm opens a side panel with the detail of every bundle', async ($, on) 
   on('command.run', () => ({ text: '' }));
   let panes: { id: string }[] = [];
   on('ui.panes', () => ({ value: panes }));
-  on('process.run', (_, e) => ({
+  const commands: string[] = [];
+  on('process.run', (_, e) => (commands.push(e.argv.slice(2).join(' ')), {
     value: {
       exitCode: 0,
       stdout: e.argv.includes('list')
@@ -232,7 +233,7 @@ test('/okfpm opens a side panel with the detail of every bundle', async ($, on) 
   expect(opened).toEqual(['okfpm']);
   panes = [{ id: 'okfpm' }];
   expect((await $.command.run({ command: 'okfpm' })).text).toBe(
-    'Refreshing the OKF bundles panel.'
+    'Refreshed the OKF bundles panel.'
   );
   expect(opened).toEqual(['okfpm']);
 
@@ -273,5 +274,9 @@ test('/okfpm opens a side panel with the detail of every bundle', async ($, on) 
   ]) {
     expect((await pane.find({ type: 'Text', text }))?.text).toBe(text);
   }
+
+  commands.length = 0;
+  await pane.press({ key: 'refresh' });
+  expect(commands).toEqual(['list --json', 'verify --json', 'outdated --json']);
   await pane.unmount();
 });
