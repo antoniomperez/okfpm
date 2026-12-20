@@ -17,6 +17,7 @@ export * from './oci/oci-manifest.js';
 export * from './oci/oci-reference.js';
 export * from './oci/registry-authenticator.js';
 export * from './oci/registry-client.js';
+export * from './project/agent-instructions.js';
 export * from './project/blob-cache.js';
 export * from './project/bundle-requirement.js';
 export * from './project/content-digest.js';
