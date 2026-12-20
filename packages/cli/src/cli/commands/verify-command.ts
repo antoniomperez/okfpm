@@ -3,6 +3,7 @@ import { OkfpmError } from '../../errors/okfpm-error.js';
 import { OkfLayout } from '../../project/okf-layout.js';
 import { ProjectOptions } from '../project-services.js';
 import { ProjectCommand } from './project-command.js';
+import { JsonReport } from '../json-report.js';
 
 /**
  * Options of the {@link VerifyCommand}.
@@ -45,7 +46,9 @@ export class VerifyCommand extends ProjectCommand<VerifyOptions> {
   ): Promise<void> {
     const problems = await this.projects.installer(options).verify();
     if (options.json) {
-      this.output.json({ valid: problems.length === 0, problems });
+      this.output.json(
+        JsonReport.document({ valid: problems.length === 0, problems })
+      );
     } else if (problems.length === 0) {
       this.output.info('Every installed bundle is intact.');
     } else {

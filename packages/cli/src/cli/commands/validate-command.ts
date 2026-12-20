@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { BundleReader } from '../../bundle/bundle-reader.js';
 import { BundleValidator } from '../../bundle/bundle-validator.js';
 import { OkfpmError } from '../../errors/okfpm-error.js';
+import { JsonReport } from '../json-report.js';
 import { OkfpmCommand } from '../okfpm-command.js';
 import { Output } from '../output.js';
 
@@ -69,11 +70,13 @@ export class ValidateCommand extends OkfpmCommand<ValidateOptions> {
       await this.reader.read(args[0] ?? '.')
     );
     if (options.json) {
-      this.output.json({
-        valid: report.isValid,
-        concepts: report.conceptCount,
-        issues: report.issues,
-      });
+      this.output.json(
+        JsonReport.document({
+          valid: report.isValid,
+          concepts: report.conceptCount,
+          issues: report.issues,
+        })
+      );
     } else if (report.isValid) {
       this.output.info(
         `The bundle is valid: ${report.conceptCount} concept(s).`

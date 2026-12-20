@@ -1,5 +1,6 @@
 import { Command } from 'commander';
 import { OciReference } from '../../oci/oci-reference.js';
+import { JsonReport } from '../json-report.js';
 import { OkfpmCommand } from '../okfpm-command.js';
 import { Output } from '../output.js';
 import { RegistryServices } from '../registry-services.js';
@@ -68,10 +69,12 @@ export class InspectCommand extends OkfpmCommand<InspectOptions> {
     const reference = OciReference.parse(args[0]!);
     const manifest = await this.registries.fetcher(options).inspect(reference);
     if (options.json) {
-      this.output.json({
-        reference: reference.withDigest(manifest.digest).toString(),
-        manifest: manifest.document,
-      });
+      this.output.json(
+        JsonReport.document({
+          reference: reference.withDigest(manifest.digest).toString(),
+          manifest: manifest.document,
+        })
+      );
       return;
     }
     const layer = manifest.bundleLayer;
