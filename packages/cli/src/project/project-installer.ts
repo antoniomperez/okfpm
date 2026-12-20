@@ -116,6 +116,52 @@ export interface OutdatedBundle {
 type InstalledState = 'missing' | 'intact' | 'modified';
 
 /**
+ * A bundle of the manifest as the project has it, as reported by {@link ProjectInstaller.list}.
+ */
+export interface ListedBundle {
+  /**
+   * The bundle name, which is its directory under `.okf/`.
+   */
+  readonly name: string;
+
+  /**
+   * The requirement, as written in `okfpm.yaml`.
+   */
+  readonly requirement: string;
+
+  /**
+   * Whether the bundle is installed and unmodified, `not-locked` when `okfpm install` has not
+   * resolved its requirement yet.
+   */
+  readonly state: InstalledState | 'not-locked';
+
+  /**
+   * The locked reference, pinned to its manifest digest.
+   */
+  readonly reference?: string;
+
+  /**
+   * The locked tag.
+   */
+  readonly tag?: string;
+
+  /**
+   * The locked manifest digest.
+   */
+  readonly digest?: string;
+
+  /**
+   * The bundle title, from its `index.md`.
+   */
+  readonly title?: string;
+
+  /**
+   * The bundle description, from its `index.md`.
+   */
+  readonly description?: string;
+}
+
+/**
  * An artifact chosen for a requirement.
  */
 interface ResolvedBundle {
@@ -270,6 +316,40 @@ export class ProjectInstaller {
       options,
       targets
     );
+  }
+
+  /**
+   * Lists the bundles of the manifest with what the lock pins and whether they are intact, without
+   * reaching the registry.
+   *
+   * @returns one entry per bundle of the manifest, in manifest order
+   */
+  public async list(): Promise<ListedBundle[]> {
+    const manifest = await ProjectManifest.load(this.layout.manifestPath);
+    const lock = await ProjectLock.load(this.layout.lockPath);
+    const bundles: ListedBundle[] = [];
+    for (const requirement of manifest.bundles) {
+      const entry = lock.get(requirement.name);
+      if (!entry || entry.requirement !== requirement.specification) {
+        bundles.push({
+          name: requirement.name,
+          requirement: requirement.specification,
+          state: 'not-locked',
+        });
+        continue;
+      }
+      bundles.push({
+        name: entry.name,
+        requirement: entry.requirement,
+        state: await this.installedState(entry.name, entry.content),
+        reference: entry.reference.toString(),
+        tag: entry.reference.tag,
+        digest: entry.reference.digest?.toString(),
+        title: entry.title,
+        description: entry.description,
+      });
+    }
+    return bundles;
   }
 
   /**
