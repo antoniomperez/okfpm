@@ -1,4 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 
 /**
  * A block of lines that okfpm owns inside a file the user also edits.
@@ -17,7 +18,7 @@ export class ManagedBlock {
   ) {}
 
   /**
-   * Writes the block into a file, creating the file if needed.
+   * Writes the block into a file, creating the file and its directory if needed.
    *
    * @param path the file
    * @param lines the content of the block, without markers
@@ -29,6 +30,7 @@ export class ManagedBlock {
     if (next === current) {
       return false;
     }
+    await mkdir(dirname(path), { recursive: true });
     await writeFile(path, next);
     return true;
   }
