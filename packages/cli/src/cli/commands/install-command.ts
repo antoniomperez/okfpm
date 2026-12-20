@@ -2,6 +2,7 @@ import { Command } from 'commander';
 import { OkfLayout } from '../../project/okf-layout.js';
 import { ProjectOptions } from '../project-services.js';
 import { ProjectCommand } from './project-command.js';
+import { JsonReport } from '../json-report.js';
 
 /**
  * Options of the {@link InstallCommand}.
@@ -16,6 +17,11 @@ export interface InstallCommandOptions extends ProjectOptions {
    * Discard local changes to installed bundles.
    */
   readonly force?: boolean;
+
+  /**
+   * Print what changed as JSON.
+   */
+  readonly json?: boolean;
 }
 
 /**
@@ -41,7 +47,8 @@ export class InstallCommand extends ProjectCommand<InstallCommandOptions> {
         '--frozen-lockfile',
         `install exactly what ${OkfLayout.LOCK} pins and fail if it is out of date`
       )
-      .option('-f, --force', 'discard local changes to installed bundles');
+      .option('-f, --force', 'discard local changes to installed bundles')
+      .option('--json', 'print what changed as JSON');
   }
 
   /**
@@ -51,8 +58,11 @@ export class InstallCommand extends ProjectCommand<InstallCommandOptions> {
     _args: readonly (string | undefined)[],
     options: InstallCommandOptions
   ): Promise<void> {
-    this.projects.report(
-      await this.projects.installer(options).install(options)
-    );
+    const report = await this.projects.installer(options).install(options);
+    if (options.json) {
+      this.output.json(JsonReport.document({ ...report }));
+    } else {
+      this.projects.report(report);
+    }
   }
 }
