@@ -1,0 +1,22 @@
+{
+  "name": "okfpm",
+  "owner": {
+    "name": "antoniomperez",
+    "url": "https://github.com/antoniomperez"
+  },
+  "metadata": {
+    "description": "Claude Code plugins for the okfpm OKF package manager.",
+    "version": "0.0.0"
+  },
+  "allowCrossMarketplaceDependenciesOn": [
+    "open-knowledge-format"
+  ],
+  "plugins": [
+    {
+      "name": "okfpm",
+      "source": "./plugins/okfpm",
+      "description": "Install, verify and publish Open Knowledge Format (OKF) bundles from Claude Code with the okfpm CLI.",
+      "category": "productivity"
+    }
+  ]
+}

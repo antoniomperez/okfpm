@@ -1,4 +1,5 @@
 import {
+  ClaudeMarketplace,
   ClaudePlugin,
   OkfpmCliProject,
   OkfpmRootProject,
@@ -15,7 +16,7 @@ const version = ReleaseVersion.fromFile();
 const root = new OkfpmRootProject({ repository });
 new OkfpmCliProject({ parent: root, version, repository });
 
-new ClaudePlugin(root, {
+const plugin = new ClaudePlugin(root, {
   name: 'okfpm',
   description:
     'Install, verify and publish Open Knowledge Format (OKF) bundles from Claude Code with the okfpm CLI.',
@@ -29,5 +30,14 @@ new ClaudePlugin(root, {
   dependencies: [{ name: 'okf', marketplace: 'open-knowledge-format' }],
   npmDependencies: { okfpm: version.value },
 });
+
+const marketplace = new ClaudeMarketplace(root, {
+  name: 'okfpm',
+  description: 'Claude Code plugins for the okfpm OKF package manager.',
+  version,
+  owner,
+  allowCrossMarketplaceDependenciesOn: ['open-knowledge-format'],
+});
+marketplace.addPlugin(plugin);
 
 root.synth();
