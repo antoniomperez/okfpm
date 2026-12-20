@@ -6,6 +6,7 @@ import {
   ClaudeMarketplace,
   ClaudePlugin,
   CodeStyle,
+  EndToEndTests,
   IntegrationTests,
   OkfpmCliProject,
   OkfpmRootProject,
@@ -61,6 +62,12 @@ export class MonorepoFixture {
       new IntegrationTests(root, {
         project: cli,
         pnpmVersion: CodeStyle.PNPM_VERSION,
+      });
+      new EndToEndTests(root, {
+        project: cli,
+        pnpmVersion: CodeStyle.PNPM_VERSION,
+        buildNodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+        nodeVersions: [CodeStyle.MIN_NODE_VERSION, '24'],
       });
       return new MonorepoFixture(Testing.synth(root, { parseJson: true }));
     } finally {

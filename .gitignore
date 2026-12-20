@@ -55,4 +55,5 @@ jspm_packages/
 /dist/version.txt
 !/.github/workflows/release.yml
 !/.github/workflows/integration.yml
+!/.github/workflows/e2e.yml
 !/.projenrc.ts
