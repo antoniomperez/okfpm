@@ -50,4 +50,5 @@ jspm_packages/
 /test-reports/
 !/plugins/okfpm/.claude-plugin/plugin.json
 !/plugins/okfpm/package.json
+!/.claude-plugin/marketplace.json
 !/.projenrc.ts

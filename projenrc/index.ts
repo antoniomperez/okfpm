@@ -1,3 +1,4 @@
+export * from './claude-marketplace';
 export * from './claude-plugin';
 export * from './code-style';
 export * from './okfpm-cli-project';
