@@ -141,6 +141,7 @@ export class ProjectInstaller {
     }
     await manifest.save(this.layout.manifestPath);
     const lock = await ProjectLock.load(this.layout.lockPath);
+    await lock.save(this.layout.lockPath);
     await this.writeProjectFiles(manifest, lock);
     return manifest;
   }
