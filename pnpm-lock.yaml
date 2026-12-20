@@ -56,6 +56,9 @@ importers:
       vitest:
         specifier: ^5
         version: 5.1.2(@types/node@22.20.8)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@22.20.8)(esbuild@0.28.2)(yaml@2.9.1))
+      yaml:
+        specifier: ^2
+        version: 2.9.1
 
   packages/cli:
     devDependencies:
