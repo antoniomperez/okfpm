@@ -28,6 +28,46 @@
         }
       ]
     },
+    "bump": {
+      "name": "bump",
+      "description": "Bumps version based on latest git tag and generates a changelog entry",
+      "env": {
+        "OUTFILE": "package.json",
+        "CHANGELOG": "dist/changelog.md",
+        "BUMPFILE": "dist/version.txt",
+        "RELEASETAG": "dist/releasetag.txt",
+        "RELEASE_TAG_PREFIX": "",
+        "BUMP_PACKAGE": "commit-and-tag-version@^13"
+      },
+      "steps": [
+        {
+          "builtin": "release/resolve-latest-tag",
+          "outputEnv": "LATEST_TAG"
+        },
+        {
+          "spawn": "bump:releasable-commits",
+          "outputEnv": "RELEASABLE_COMMITS",
+          "condition": "git rev-parse --verify --quiet \"refs/tags/$LATEST_TAG\""
+        },
+        {
+          "builtin": "release/suggest-version-bump",
+          "outputEnv": "SUGGESTED_BUMP"
+        },
+        {
+          "builtin": "release/apply-version-bump"
+        }
+      ],
+      "condition": "git log --oneline -1 | grep -v \"chore(release):\" > /dev/null"
+    },
+    "bump:releasable-commits": {
+      "name": "bump:releasable-commits",
+      "description": "Print the releasable commits since the latest release",
+      "steps": [
+        {
+          "exec": "git log --no-merges --oneline $LATEST_TAG..HEAD -E --grep '^(feat|fix){1}(\\([^()[:space:]]+\\))?(!)?:[[:blank:]]+.+'"
+        }
+      ]
+    },
     "clobber": {
       "name": "clobber",
       "description": "hard resets to HEAD of origin and cleans the local repo",
@@ -170,6 +210,45 @@
       "name": "pre-compile",
       "description": "Prepare the project for compilation"
     },
+    "release:publish": {
+      "name": "release:publish",
+      "description": "Publish every npm package of the release that is not published yet",
+      "env": {
+        "VERSION": "$(cat dist/version.txt)"
+      },
+      "steps": [
+        {
+          "exec": "if npm view \"okfpm@$VERSION\" version > /dev/null 2>&1; then echo \"okfpm@$VERSION is already published\"; else npm publish \"packages/cli/dist/js/okfpm-$VERSION.tgz\" --provenance --access public; fi",
+          "name": "Publish okfpm"
+        }
+      ]
+    },
+    "release:shrinkwrap": {
+      "name": "release:shrinkwrap",
+      "description": "Lock the npm dependencies of every Claude Code plugin",
+      "steps": [
+        {
+          "exec": "for attempt in 1 2 3 4 5 6 7 8 9 10; do npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm shrinkwrap && exit 0; echo \"npm has not served the new version yet, retrying in 15s\"; sleep 15; done; exit 1",
+          "name": "Shrinkwrap okfpm",
+          "cwd": "plugins/okfpm"
+        }
+      ]
+    },
+    "release:sync-version": {
+      "name": "release:sync-version",
+      "description": "Write the bumped version to version.json and synthesize the workspace",
+      "steps": [
+        {
+          "exec": "node -e \"const fs = require('node:fs'); const version = fs.readFileSync('dist/version.txt', 'utf8').trim(); fs.writeFileSync('version.json', JSON.stringify({ version }, undefined, 2) + '\\n');\""
+        },
+        {
+          "spawn": "unbump"
+        },
+        {
+          "spawn": "default"
+        }
+      ]
+    },
     "test": {
       "name": "test",
       "description": "Run tests",
@@ -213,6 +292,23 @@
         }
       ]
     },
+    "unbump": {
+      "name": "unbump",
+      "description": "Restores version to 0.0.0",
+      "env": {
+        "OUTFILE": "package.json",
+        "CHANGELOG": "dist/changelog.md",
+        "BUMPFILE": "dist/version.txt",
+        "RELEASETAG": "dist/releasetag.txt",
+        "RELEASE_TAG_PREFIX": "",
+        "BUMP_PACKAGE": "commit-and-tag-version@^13"
+      },
+      "steps": [
+        {
+          "builtin": "release/reset-version"
+        }
+      ]
+    },
     "upgrade": {
       "name": "upgrade",
       "description": "upgrade dependencies",
@@ -244,6 +340,7 @@
             "@typescript-eslint/eslint-plugin",
             "@typescript-eslint/parser",
             "@vitest/coverage-v8",
+            "commit-and-tag-version",
             "constructs",
             "eslint-config-prettier",
             "eslint-import-resolver-typescript",

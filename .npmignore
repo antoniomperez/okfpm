@@ -21,6 +21,8 @@ tsconfig.tsbuildinfo
 /coverage/
 /test-reports/
 /vitest.config.mts
+/dist/changelog.md
+/dist/version.txt
 /.gitattributes
 /.projenrc.ts
 /projenrc

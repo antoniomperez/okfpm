@@ -1,9 +1,11 @@
 import {
   ClaudeMarketplace,
   ClaudePlugin,
+  CodeStyle,
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
+  UnifiedRelease,
 } from './projenrc';
 
 const repository = 'https://github.com/antoniomperez/okfpm';
@@ -14,7 +16,7 @@ const owner = {
 const version = ReleaseVersion.fromFile();
 
 const root = new OkfpmRootProject({ repository });
-new OkfpmCliProject({ parent: root, version, repository });
+const cli = new OkfpmCliProject({ parent: root, version, repository });
 
 const plugin = new ClaudePlugin(root, {
   name: 'okfpm',
@@ -39,5 +41,12 @@ const marketplace = new ClaudeMarketplace(root, {
   allowCrossMarketplaceDependenciesOn: ['open-knowledge-format'],
 });
 marketplace.addPlugin(plugin);
+
+new UnifiedRelease(root, {
+  packages: [cli],
+  plugins: [plugin],
+  credentials: root.credentials,
+  pnpmVersion: CodeStyle.PNPM_VERSION,
+});
 
 root.synth();
