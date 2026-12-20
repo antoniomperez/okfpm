@@ -86,6 +86,26 @@ describe.skipIf(!registry || !BundledCli.isBuilt)(
         '--plain-http'
       );
       expect(added.stdout.trim()).toBe('+ kb@1.0.0');
+      const outdated = await BundledCli.exec(
+        'outdated',
+        '-C',
+        project,
+        '--json',
+        '--plain-http'
+      );
+      expect(JSON.parse(outdated.stdout)).toEqual({
+        schemaVersion: 1,
+        bundles: [
+          {
+            name: 'kb',
+            requirement: `${repository}:~1.0`,
+            current: '1.0.0',
+            wanted: '1.0.0',
+            latest: '1.1.0',
+            updateAvailable: false,
+          },
+        ],
+      });
       const verified = await BundledCli.exec(
         'verify',
         '-C',

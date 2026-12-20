@@ -81,7 +81,7 @@ describe('okfpm installed from its release tarball in a consumer repository', ()
     });
 
     expect(await repository.changedPaths()).toEqual([
-      '.gitignore',
+      '.okf/.gitignore',
       '.okf/index.md',
       '.okf/okfpm.lock',
       '.okf/okfpm.yaml',
@@ -107,6 +107,7 @@ describe('okfpm installed from its release tarball in a consumer repository', ()
 
     expect(await repository.isIgnored('.okf/runbooks/index.md')).toBe(true);
     for (const tracked of [
+      '.okf/.gitignore',
       '.okf/okfpm.yaml',
       '.okf/okfpm.lock',
       '.okf/index.md',
@@ -115,7 +116,7 @@ describe('okfpm installed from its release tarball in a consumer repository', ()
     }
   });
 
-  it('keeps the existing agent instructions and ignore rules of a repository', async (context) => {
+  it('keeps the agent instructions of a repository and never touches its .gitignore', async (context) => {
     const claude = '# Team rules\n\nAlways write tests.\n';
     const gitignore = 'dist/\n.env\n';
     const repository = await ConsumerRepository.create(context, cli, {
@@ -125,20 +126,20 @@ describe('okfpm installed from its release tarball in a consumer repository', ()
     expect((await repository.okfpm('init')).exitCode).toBe(0);
 
     expect(await repository.changedPaths()).toEqual([
-      '.gitignore',
+      '.okf/.gitignore',
       '.okf/index.md',
       '.okf/okfpm.lock',
       '.okf/okfpm.yaml',
       'CLAUDE.md',
     ]);
+    expect(await repository.read('.gitignore')).toBe(gitignore);
     expect(await repository.read('.okf/okfpm.yaml')).toContain(
       'agentsFiles:\n  - CLAUDE.md\n'
     );
     const instructions = await repository.read('CLAUDE.md');
     expect(instructions.startsWith(`${claude}\n<!-- okfpm:begin`)).toBe(true);
-    const ignore = await repository.read('.gitignore');
-    expect(ignore.startsWith(`${gitignore}\n# okfpm:begin`)).toBe(true);
     expect(await repository.isIgnored('dist/app.js')).toBe(true);
+    expect(await repository.isIgnored('.okf/runbooks/index.md')).toBe(true);
   });
 
   it('maintains only the agent instruction files it is told to', async (context) => {
@@ -148,12 +149,50 @@ describe('okfpm installed from its release tarball in a consumer repository', ()
         .exitCode
     ).toBe(0);
     expect(await repository.changedPaths()).toEqual([
-      '.gitignore',
+      '.okf/.gitignore',
       '.okf/index.md',
       '.okf/okfpm.lock',
       '.okf/okfpm.yaml',
       'docs/AGENTS.md',
     ]);
+  });
+
+  it('declares a bundle the repository writes and gives agents the rules to write it', async (context) => {
+    const repository = await ConsumerRepository.create(context, cli, {
+      'AGENTS.md': '# Team rules\n',
+    });
+    const init = await repository.okfpm('init', '--author', 'wiki');
+    expect(init).toMatchObject({
+      exitCode: 0,
+      stdout:
+        'Initialized .okf/ (agent instructions in AGENTS.md, bundles written in wiki/).\n',
+    });
+    expect(await repository.changedPaths()).toEqual([
+      '.okf/.gitignore',
+      '.okf/index.md',
+      '.okf/okfpm.lock',
+      '.okf/okfpm.yaml',
+      'AGENTS.md',
+      'wiki/index.md',
+    ]);
+    expect(await repository.isIgnored('wiki/index.md')).toBe(false);
+    const instructions = await repository.read('AGENTS.md');
+    expect(instructions).toContain('### Bundles written in this project');
+    expect(instructions).not.toContain('### Installed bundles');
+
+    await repository.write(
+      'wiki/restart.md',
+      '---\ntype: Playbook\ntitle: Restart\ndescription: Restart the service.\ntags: [ops]\n---\n# Restart\n'
+    );
+    expect(
+      await repository.okfpm('validate', 'wiki', '--strict')
+    ).toMatchObject({
+      exitCode: 0,
+    });
+    expect(await repository.okfpm('list')).toMatchObject({
+      exitCode: 0,
+      stdout: 'wiki/ (written here) - Wiki\n',
+    });
   });
 
   it('changes nothing when initialized again', async (context) => {
@@ -175,7 +214,8 @@ describe('okfpm installed from its release tarball in a consumer repository', ()
     });
     expect(await repository.okfpm('verify', '--json')).toMatchObject({
       exitCode: 0,
-      stdout: '{\n  "valid": true,\n  "problems": []\n}\n',
+      stdout:
+        '{\n  "schemaVersion": 1,\n  "valid": true,\n  "problems": []\n}\n',
     });
     expect(
       await repository.okfpm('install', '--frozen-lockfile')

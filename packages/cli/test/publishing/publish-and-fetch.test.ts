@@ -84,7 +84,6 @@ describe('BundlePublisher and BundleFetcher', () => {
       'org.opencontainers.image.title': 'Runbooks',
       'org.opencontainers.image.description': 'Operational procedures',
       'org.opencontainers.image.licenses': 'Apache-2.0',
-      'org.opencontainers.image.version': '1.0.0',
       'dev.okfpm.okf.version': '0.3',
     });
     expect(result.reference.digest?.equals(result.manifest.digest)).toBe(true);
@@ -110,6 +109,25 @@ describe('BundlePublisher and BundleFetcher', () => {
     expect(
       registry.requests.filter((request) => request.startsWith('POST')).length
     ).toBe(uploadsBefore);
+  });
+
+  it('gives one manifest digest to the same bundle under every tag', async () => {
+    fixture = await BundleFixture.create();
+    const registry = new FakeRegistry();
+    const scenario = Scenario.create(registry);
+    const bundle = await new BundleReader().read(fixture.bundleDirectory);
+    const version = await scenario.publisher.publish(
+      new BundleArchive().pack(bundle),
+      reference
+    );
+    const latest = await scenario.publisher.publish(
+      new BundleArchive().pack(bundle),
+      reference.withTag('latest')
+    );
+    expect(latest.manifest.digest.equals(version.manifest.digest)).toBe(true);
+    expect(version.manifest.document.annotations).not.toHaveProperty(
+      'org.opencontainers.image.version'
+    );
   });
 
   it('fetches exactly what was published, with token authentication', async () => {

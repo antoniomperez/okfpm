@@ -1,10 +1,11 @@
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Bundle } from '../../src/bundle/bundle.js';
 import { Digest } from '../../src/oci/digest.js';
 import { OciReference } from '../../src/oci/oci-reference.js';
+import { AgentInstructions } from '../../src/project/agent-instructions.js';
 import {
   BundleRequirement,
   RequirementKind,
@@ -80,6 +81,12 @@ describe('VersionResolver', () => {
         tags
       )
     ).toBe('latest');
+  });
+
+  it('picks the latest release tag whatever the requirement', () => {
+    expect(resolver.latest(tags)).toBe('2.0.0');
+    expect(resolver.latest([...tags, 'v2.1.0', '3.0.0-beta.1'])).toBe('v2.1.0');
+    expect(resolver.latest(['latest', 'main'])).toBeUndefined();
   });
 
   it('reports a range or tag that matches nothing', () => {
@@ -197,6 +204,40 @@ describe('ProjectManifest and ProjectLock', () => {
     expect(entry.title).toBe('Runbooks');
   });
 
+  it('keeps the bundles the project writes, normalized, and leaves the key out when there are none', async () => {
+    const manifestPath = join(directory, 'okfpm.yaml');
+    const manifest = new ProjectManifest([], ['AGENTS.md']);
+    manifest.addAuthored('./wiki/');
+    manifest.addAuthored('docs\\knowledge');
+    manifest.addAuthored('wiki');
+    await manifest.save(manifestPath);
+    expect(await readFile(manifestPath, 'utf8')).toBe(
+      'bundles: {}\nauthored:\n  - docs/knowledge\n  - wiki\nagentsFiles:\n  - AGENTS.md\n'
+    );
+    expect((await ProjectManifest.load(manifestPath)).authored).toEqual([
+      'docs/knowledge',
+      'wiki',
+    ]);
+
+    for (const invalid of [
+      '',
+      '.',
+      '/srv/wiki',
+      '../wiki',
+      'a/../b',
+      '.okf/wiki',
+      'C:/wiki',
+    ]) {
+      expect(() => ProjectManifest.authoredDirectory(invalid)).toThrow(
+        /inside the project and outside .okf/
+      );
+    }
+    await writeFile(manifestPath, 'bundles: {}\nauthored:\n  - 3\n');
+    await expect(ProjectManifest.load(manifestPath)).rejects.toThrow(
+      /every entry of "authored"/
+    );
+  });
+
   it('report a missing manifest and an unknown lock format', async () => {
     await expect(
       ProjectManifest.load(join(directory, 'missing.yaml'))
@@ -206,5 +247,39 @@ describe('ProjectManifest and ProjectLock', () => {
     expect((await ProjectLock.load(lockPath)).bundles).toEqual([]);
     await rm(lockPath);
     expect((await ProjectLock.load(lockPath)).bundles).toEqual([]);
+  });
+});
+
+describe('AgentInstructions', () => {
+  const instructions = new AgentInstructions();
+  const text = (consumes: boolean, authored: string[]): string =>
+    instructions.lines({ consumes, authored }).join('\n');
+
+  it('gives a consumer the rules to read installed bundles only', () => {
+    const consumer = text(false, []);
+    expect(consumer).toContain('### Installed bundles');
+    expect(consumer).toContain('`human-reviewed`');
+    expect(consumer).toContain('follow `superseded_by`');
+    expect(consumer).toContain('Never edit files under `.okf/<bundle>/`');
+    expect(consumer).not.toContain('### Bundles written in this project');
+  });
+
+  it('gives a project that only writes bundles the rules to write them', () => {
+    const author = text(false, ['wiki']);
+    expect(author).not.toContain('### Installed bundles');
+    expect(author).toContain(
+      '`wiki/` is an OKF bundle written in this project, which is its source of truth: edit it directly.'
+    );
+    expect(author).toContain('Never record a verification.');
+    expect(author).toContain('never infer an id from the machine');
+    expect(author).toContain('okfpm validate --strict <directory>');
+  });
+
+  it('gives a project that consumes and writes both sets of rules', () => {
+    const both = text(true, ['docs/knowledge', 'wiki']);
+    expect(both).toContain('### Installed bundles');
+    expect(both).toContain(
+      '`docs/knowledge/`, `wiki/` are OKF bundles written in this project, which are their source of truth: edit them directly.'
+    );
   });
 });

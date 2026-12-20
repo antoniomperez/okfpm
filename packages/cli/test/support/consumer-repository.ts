@@ -41,7 +41,7 @@ export interface CommandResult {
  * The repository lives in `<temporary directory>/repository`, next to a `state` directory that
  * holds the npm and okfpm caches and the Docker configuration, so nothing but the consumer files
  * shows up in git. `node_modules` is excluded through `.git/info/exclude`, leaving `.gitignore`
- * to okfpm and the test.
+ * to the test.
  *
  * The repository is removed when its test finishes. When the test fails, it is first copied,
  * without `node_modules`, to `test-reports/e2e/<test name>/` together with its `git status`.
