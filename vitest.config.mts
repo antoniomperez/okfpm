@@ -29,21 +29,8 @@ export default defineConfig({
             "node_modules/**",
             "lib/**",
             "dist/**",
-            "test/**/*.integration.test.ts"
-          ]
-        }
-      },
-      {
-        "extends": true,
-        "test": {
-          "name": "integration",
-          "include": [
-            "test/**/*.integration.test.ts"
-          ],
-          "exclude": [
-            "node_modules/**",
-            "lib/**",
-            "dist/**"
+            "test/**/*.integration.test.ts",
+            "test/**/*.e2e.test.ts"
           ]
         }
       }
