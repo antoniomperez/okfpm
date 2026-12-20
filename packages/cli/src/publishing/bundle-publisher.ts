@@ -38,9 +38,8 @@ export class BundlePublisher {
    * Builds the manifest of a packed bundle.
    *
    * @param packed the packed bundle
-   * @param tag the tag the bundle is pushed with
    */
-  public manifestFor(packed: PackedBundle, tag?: string): OciManifest {
+  public manifestFor(packed: PackedBundle): OciManifest {
     return OciManifest.create({
       schemaVersion: 2,
       mediaType: OciMediaTypes.MANIFEST,
@@ -61,10 +60,7 @@ export class BundlePublisher {
           },
         },
       ],
-      annotations: this.annotations.build(
-        BundleMetadata.of(packed.bundle),
-        tag
-      ),
+      annotations: this.annotations.build(BundleMetadata.of(packed.bundle)),
     });
   }
 
@@ -78,7 +74,7 @@ export class BundlePublisher {
     packed: PackedBundle,
     reference: OciReference
   ): Promise<PublishResult> {
-    const manifest = this.manifestFor(packed, reference.tag);
+    const manifest = this.manifestFor(packed);
     await this.registry.pushBlob(reference, OciMediaTypes.EMPTY_CONFIG_CONTENT);
     await this.registry.pushBlob(reference, packed.archive);
     await this.registry.pushManifest(reference, manifest);
