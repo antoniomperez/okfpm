@@ -2,6 +2,10 @@ import { BundleMetadata } from '../bundle/bundle-metadata.js';
 
 /**
  * Builds the OCI annotations of a bundle artifact from its metadata.
+ *
+ * Every annotation comes from the bundle content, never from where or under which tag it is
+ * pushed, so the same bundle always has the same manifest digest and one artifact can carry
+ * several tags.
  */
 export class BundleAnnotations {
   /**
@@ -25,11 +29,6 @@ export class BundleAnnotations {
   public static readonly LICENSES = 'org.opencontainers.image.licenses';
 
   /**
-   * Annotation that holds the version, which is the tag the bundle was pushed with.
-   */
-  public static readonly VERSION = 'org.opencontainers.image.version';
-
-  /**
    * Annotation that holds the file name of a layer.
    */
   public static readonly LAYER_TITLE = 'org.opencontainers.image.title';
@@ -43,15 +42,13 @@ export class BundleAnnotations {
    * Builds the manifest annotations of a bundle.
    *
    * @param metadata the bundle metadata
-   * @param tag the tag the bundle is pushed with
    */
-  public build(metadata: BundleMetadata, tag?: string): Record<string, string> {
+  public build(metadata: BundleMetadata): Record<string, string> {
     const annotations: Record<string, string> = {};
     this.set(annotations, BundleAnnotations.TITLE, metadata.title);
     this.set(annotations, BundleAnnotations.DESCRIPTION, metadata.description);
     this.set(annotations, BundleAnnotations.LICENSES, metadata.license);
     this.set(annotations, BundleAnnotations.OKF_VERSION, metadata.okfVersion);
-    this.set(annotations, BundleAnnotations.VERSION, tag);
     return annotations;
   }
 
