@@ -35,7 +35,7 @@ export interface CommandResult {
 }
 
 /**
- * A throwaway git repository in the system temporary directory that installs the packed okfpm
+ * A throwaway git repository in the system temporary directory that installs the okfpm release
  * tarball with npm, the way a consumer does, and runs the installed executable.
  *
  * The repository lives in `<temporary directory>/repository`, next to a `state` directory that
