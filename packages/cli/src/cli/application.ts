@@ -17,6 +17,7 @@ import { AddCommand } from './commands/add-command.js';
 import { InitCommand } from './commands/init-command.js';
 import { InspectCommand } from './commands/inspect-command.js';
 import { InstallCommand } from './commands/install-command.js';
+import { ListCommand } from './commands/list-command.js';
 import { OutdatedCommand } from './commands/outdated-command.js';
 import { PackCommand } from './commands/pack-command.js';
 import { PullCommand } from './commands/pull-command.js';
@@ -94,6 +95,7 @@ export class Application {
         new InstallCommand(output, projects),
         new UpdateCommand(output, projects),
         new OutdatedCommand(output, projects),
+        new ListCommand(output, projects),
         new VerifyCommand(output, projects),
       ],
       output,
