@@ -40,10 +40,13 @@ Run from the repository root unless noted.
 | `cd packages/cli && npx projen test:watch` | CLI unit tests in watch mode |
 | `cd packages/cli && npx projen bundle` | Build `assets/bin/okfpm.mjs` and `assets/index/index.mjs` |
 | `cd packages/cli && npx projen registry:start` | Start a local `registry:2` on `localhost:5050` (needs Docker) |
-| `cd packages/cli && OKFPM_TEST_REGISTRY=localhost:5050 npx projen test:integration` | Integration tests against the real registry with the bundled executable |
+| `OKFPM_TEST_REGISTRY=localhost:5050 npx projen test:integration` | Integration tests of the CLI against the real registry with the bundled executable (also from `packages/cli`) |
 | `cd packages/cli && npx projen registry:stop` | Stop the local registry |
+| `npx projen test:e2e` | Bundle, pack the CLI with `npm pack` and run the end-to-end tests in throwaway consumer repositories (also from `packages/cli`) |
 
 The integration tests skip themselves when `OKFPM_TEST_REGISTRY` is unset or the bundle is not built, so run `bundle` first.
+
+The end-to-end tests need `git` and `npm`. When one fails, its consumer repository is copied, without `node_modules`, to `packages/cli/test-reports/e2e/<test name>/` with its `git status`; set `OKFPM_E2E_KEEP=1` to leave every repository in the temporary directory and print its path. In CI, the `e2e` workflow runs them on the oldest supported Node.js and the newest one, writes a job summary and uploads `test-reports/` as an artifact.
 
 A change is done when `npx projen build` passes and leaves no uncommitted generated files.
 
@@ -81,8 +84,9 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 ## Tests
 
 - Vitest through the custom `Vitest` projen component, with `globals: false`: import `describe`, `it` and `expect` from `vitest`.
-- Unit tests live in `packages/cli/test/**/*.test.ts` and mirror `src/`. Integration tests are named `*.integration.test.ts`.
-- Use the helpers in `test/support/`: `FakeRegistry` (in-memory OCI registry), `MemoryOutput`, `BundleFixture`, `ProjectScenario` and `BundledCli`. Never reach the network or the user's Docker credentials or cache in unit tests.
+- Unit tests live in `packages/cli/test/**/*.test.ts` and mirror `src/`. Integration tests are named `*.integration.test.ts` and end-to-end tests `test/e2e/*.e2e.test.ts`.
+- Use the helpers in `test/support/`: `FakeRegistry` (in-memory OCI registry), `MemoryOutput`, `BundleFixture`, `ProjectScenario`, `BundledCli`, and for end-to-end tests `PackedCli` (the `npm pack` tarball) and `ConsumerRepository` (a git repository in the system temporary directory that installs the tarball). Never reach the network or the user's Docker credentials or cache in unit tests.
+- End-to-end tests drive only the installed `okfpm` executable and the files it leaves in the repository; create consumer repositories outside this repository, never inside it.
 - Every new behavior comes with tests; a bug fix comes with a regression test.
 
 ## Versioning and release
