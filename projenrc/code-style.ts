@@ -20,6 +20,11 @@ export class CodeStyle {
   public static readonly MIN_NODE_VERSION = '22.12.0';
 
   /**
+   * Node.js version used by the GitHub workflows, which must satisfy pnpm.
+   */
+  public static readonly WORKFLOW_NODE_VERSION = '22';
+
+  /**
    * Prettier options shared by every project.
    */
   public static get prettierOptions(): javascript.PrettierOptions {
