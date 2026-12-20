@@ -44,7 +44,8 @@ export interface IntegrationTestsOptions {
 /**
  * Runs the integration tests of a project against a real OCI registry.
  *
- * It adds `registry:start` and `registry:stop` tasks that run the registry locally with Docker,
+ * It enables the `test:integration` task of the project, also runnable from the root, adds
+ * `registry:start` and `registry:stop` tasks that run the registry locally with Docker,
  * and an `integration` workflow that starts the registry the same way on every pull request
  * and push to the default branch.
  */
@@ -75,6 +76,15 @@ export class IntegrationTests extends Component {
       throw new Error(
         `${project.name} must use the Vitest component to run integration tests.`
       );
+    }
+
+    const integrationTask = vitest.enableIntegrationTests();
+    if (root !== project && !root.tasks.tryFind(integrationTask.name)) {
+      root.addTask(integrationTask.name, {
+        description: `Run the integration tests of ${project.package.packageName}`,
+        exec: `pnpm --filter ${project.package.packageName} run ${integrationTask.name}`,
+        receiveArgs: true,
+      });
     }
 
     project.addTask('registry:start', {
@@ -128,7 +138,7 @@ export class IntegrationTests extends Component {
         },
         {
           name: 'Integration tests',
-          run: `pnpm exec projen ${vitest.integrationTask.name}`,
+          run: `pnpm exec projen ${integrationTask.name}`,
           workingDirectory: directory,
         },
       ],

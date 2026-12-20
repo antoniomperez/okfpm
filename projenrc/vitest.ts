@@ -41,6 +41,20 @@ export interface VitestOptions {
   readonly integrationInclude?: string[];
 
   /**
+   * Glob patterns of the end-to-end test files, run by `test:e2e` and excluded from `test`.
+   *
+   * @default ["test/**\/*.e2e.test.ts"]
+   */
+  readonly e2eInclude?: string[];
+
+  /**
+   * Timeout of each end-to-end test, in milliseconds.
+   *
+   * @default 120000
+   */
+  readonly e2eTestTimeout?: number;
+
+  /**
    * Inject `describe`, `it`, `expect` and `vi` as globals.
    *
    * @default false
@@ -72,9 +86,11 @@ export interface VitestOptions {
 /**
  * Replaces Jest with Vitest in a Node project.
  *
- * It installs Vitest, generates its configuration with a `unit` and an `integration` project,
- * rewires the `test` task to run the unit project and adds `test:watch`, `test:update`
- * and `test:integration` tasks.
+ * It installs Vitest, generates its configuration with a `unit` project, rewires the `test` task
+ * to run it and adds `test:watch` and `test:update` tasks. The `integration` and `e2e` projects,
+ * with their `test:integration` and `test:e2e` tasks, exist only once a component enables them
+ * with {@link Vitest.enableIntegrationTests} or {@link Vitest.enableEndToEndTests}, so projects
+ * without such tests do not get tasks that find nothing to run.
  */
 export class Vitest extends Component {
   /**
@@ -86,6 +102,11 @@ export class Vitest extends Component {
    * Name of the Vitest project that holds the integration tests.
    */
   public static readonly INTEGRATION_PROJECT = 'integration';
+
+  /**
+   * Name of the Vitest project that holds the end-to-end tests.
+   */
+  public static readonly E2E_PROJECT = 'e2e';
 
   /**
    * Directory where JUnit reports are written.
@@ -102,6 +123,7 @@ export class Vitest extends Component {
       (component): component is Vitest => component instanceof Vitest
     );
   }
+  private static readonly EXCLUDE = ['node_modules/**', 'lib/**', 'dist/**'];
 
   /**
    * The generated Vitest configuration file.
@@ -119,18 +141,24 @@ export class Vitest extends Component {
   public readonly updateTask: Task;
 
   /**
-   * Task that runs the integration tests.
+   * The Vitest command line of the end-to-end tests, for environments that run Vitest without projen.
    */
-  public readonly integrationTask: Task;
+  public readonly e2eCommand: string;
 
   private readonly version: string;
   private readonly coverage: boolean;
   private readonly coverageDirectory: string;
   private readonly include: string[];
   private readonly integrationInclude: string[];
+  private readonly e2eInclude: string[];
+  private readonly e2eTestTimeout: number;
   private readonly globals: boolean;
   private readonly junitReporter: boolean;
   private readonly sourceDirectory: string;
+  private readonly projects: Record<string, unknown>[] = [];
+  private readonly nodeProject: NodeProject;
+  private integrationTask?: Task;
+  private e2eTask?: Task;
 
   /**
    * @param project the Node project to configure, which must have Jest disabled
@@ -150,9 +178,12 @@ export class Vitest extends Component {
     this.integrationInclude = options.integrationInclude ?? [
       'test/**/*.integration.test.ts',
     ];
+    this.e2eInclude = options.e2eInclude ?? ['test/**/*.e2e.test.ts'];
+    this.e2eTestTimeout = options.e2eTestTimeout ?? 120000;
     this.globals = options.globals ?? false;
     this.junitReporter = options.junitReporter ?? true;
     this.sourceDirectory = options.sourceDirectory ?? 'src';
+    this.nodeProject = project;
 
     project.addDevDeps(`vitest@${this.version}`);
     if (this.coverage) {
@@ -177,11 +208,7 @@ export class Vitest extends Component {
       exec: `vitest run --project ${Vitest.UNIT_PROJECT} --update`,
       receiveArgs: true,
     });
-    this.integrationTask = project.addTask('test:integration', {
-      description: 'Run the integration tests',
-      exec: this.runCommand(Vitest.INTEGRATION_PROJECT, false),
-      receiveArgs: true,
-    });
+    this.e2eCommand = this.runCommand(Vitest.E2E_PROJECT, false);
 
     project.gitignore.exclude(
       `/${this.coverageDirectory}/`,
@@ -192,6 +219,56 @@ export class Vitest extends Component {
       `/${Vitest.REPORTS_DIRECTORY}/`,
       `/${configFileName}`
     );
+  }
+
+  /**
+   * Adds the `integration` Vitest project and the `test:integration` task that runs it.
+   *
+   * @returns the `test:integration` task
+   */
+  public enableIntegrationTests(): Task {
+    if (!this.integrationTask) {
+      this.projects.push({
+        extends: true,
+        test: {
+          name: Vitest.INTEGRATION_PROJECT,
+          include: this.integrationInclude,
+          exclude: Vitest.EXCLUDE,
+        },
+      });
+      this.integrationTask = this.nodeProject.addTask('test:integration', {
+        description: 'Run the integration tests',
+        exec: this.runCommand(Vitest.INTEGRATION_PROJECT, false),
+        receiveArgs: true,
+      });
+    }
+    return this.integrationTask;
+  }
+
+  /**
+   * Adds the `e2e` Vitest project, with a longer timeout, and the `test:e2e` task that runs it.
+   *
+   * @returns the `test:e2e` task
+   */
+  public enableEndToEndTests(): Task {
+    if (!this.e2eTask) {
+      this.projects.push({
+        extends: true,
+        test: {
+          name: Vitest.E2E_PROJECT,
+          include: this.e2eInclude,
+          exclude: Vitest.EXCLUDE,
+          testTimeout: this.e2eTestTimeout,
+          hookTimeout: this.e2eTestTimeout,
+        },
+      });
+      this.e2eTask = this.nodeProject.addTask('test:e2e', {
+        description: 'Run the end-to-end tests',
+        exec: this.e2eCommand,
+        receiveArgs: true,
+      });
+    }
+    return this.e2eTask;
   }
 
   private configureTestTask(project: NodeProject): void {
@@ -221,8 +298,19 @@ export class Vitest extends Component {
   }
 
   private renderConfig(): Record<string, unknown> {
-    const exclude = ['node_modules/**', 'lib/**', 'dist/**'];
-    const config = {
+    this.projects.push({
+      extends: true,
+      test: {
+        name: Vitest.UNIT_PROJECT,
+        include: this.include,
+        exclude: [
+          ...Vitest.EXCLUDE,
+          ...this.integrationInclude,
+          ...this.e2eInclude,
+        ],
+      },
+    });
+    return {
       test: {
         globals: this.globals,
         passWithNoTests: true,
@@ -232,27 +320,9 @@ export class Vitest extends Component {
           reporter: ['text', 'lcov', 'cobertura'],
           include: [`${this.sourceDirectory}/**/*.ts`],
         },
-        projects: [
-          {
-            extends: true,
-            test: {
-              name: Vitest.UNIT_PROJECT,
-              include: this.include,
-              exclude: [...exclude, ...this.integrationInclude],
-            },
-          },
-          {
-            extends: true,
-            test: {
-              name: Vitest.INTEGRATION_PROJECT,
-              include: this.integrationInclude,
-              exclude,
-            },
-          },
-        ],
+        projects: this.projects,
       },
     };
-    return config;
   }
 }
 
