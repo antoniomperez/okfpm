@@ -29,6 +29,14 @@ describe('okfpm monorepo synthesis', () => {
       ]);
       expect(tasks.release).toBeUndefined();
     });
+
+    it('lints pull request titles on pull_request, which public repositories allow', () => {
+      const workflow = parse(
+        monorepo.file('.github/workflows/pull-request-lint.yml')
+      );
+      expect(Object.keys(workflow.on)).toContain('pull_request');
+      expect(workflow.on.pull_request_target).toBeUndefined();
+    });
   });
 
   describe('okfpm package', () => {
