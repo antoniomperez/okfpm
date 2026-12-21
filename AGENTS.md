@@ -15,7 +15,7 @@ The repository is a projen pnpm monorepo that holds:
 | `plugins/okfpm/` | Claude Code plugin that helps consume and publish bundles | Claude Code plugin `okfpm` |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace that lists the plugins | marketplace `okfpm` |
 | `docs/` | Private package with the documentation site, built with Astro Starlight | GitHub Pages, the latest release |
-| `knowledge/` | OKF bundle about okfpm, a portable summary of the documentation for agents | `ghcr.io/antoniomperez/okfpm-knowledge`, one tag per release |
+| `knowledge/` | The OKF bundles written in this repository, one per subdirectory; `knowledge/okfpm/` is a portable summary of the documentation for agents | `knowledge/okfpm/` as `ghcr.io/antoniomperez/okfpm-knowledge`, one tag per release |
 | `projenrc/` | Custom projen components that generate all of the above | not published |
 | `test/projenrc/` | Synthesis tests of the projen components | not published |
 
@@ -51,6 +51,7 @@ Run from the repository root unless noted.
 | `cd packages/cli && npx projen registry:stop` | Stop the local registry |
 | `npx projen plugin:validate` | Validate the marketplace and the plugin with `claude plugin validate` (needs Claude Code) |
 | `npx projen plugin:link` | Build the CLI release tarball and install it into `plugins/okfpm/node_modules/` for a local marketplace |
+| `npx projen knowledge:review` | Validate every bundle of `knowledge/` and fail for every concept no person has reviewed, as the `knowledge` workflow does on every pull request |
 | `npx projen docs:dev` | Serve the documentation site locally and reload it on every change (needs Node.js 22.23.4+) |
 | `cd docs && npx projen docs:cli` | Generate `src/content/docs/reference/cli.md` from the `--help` of the bundled CLI |
 | `npx projen test:e2e` | Build the release tarball (`dist/js/okfpm-<version>.tgz`, the one the release publishes) and run the end-to-end tests that install it in throwaway consumer repositories (also from `packages/cli`) |
@@ -116,11 +117,16 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 - The TypeScript in `docs/tools/` generates the command reference and the release notes and checks the links; its tests are in `docs/test/`.
 - Document a change to the CLI in the same pull request: the site of a release is built from its tag.
 
-## The knowledge bundle (`knowledge/`)
+## The knowledge bundles (`knowledge/`)
 
-- An OKF v0.3 bundle written by hand that summarizes the documentation for agents: guides, one reference concept per command in `reference/cli/`, the project files, the JSON output, the environment variables, the artifact format and OKF itself. It is declared under `authored` in `.okf/okfpm.yaml`, so the writing rules of the okfpm block below apply to it.
-- Keep it in step with `docs/` by hand: a change to the documentation or to a command updates the matching concept, its `generated`, and a new entry of `log.md`, in the same pull request.
-- Every build runs `okfpm validate knowledge --strict` with the bundled CLI (`npx projen knowledge:validate`), and every release publishes it with the released CLI under the release version (the `KnowledgeBundle` component), with `--require-reviewed`: a release with a concept that no person has reviewed publishes no bundle. Only a person records a review (`verified` with their `human:<id>`); a change in meaning needs a new one.
+- Every OKF bundle written in this repository lives in its own subdirectory of `knowledge/`, never elsewhere: `knowledge/<bundle>/` with its root `index.md`. `knowledge/` itself is not a bundle: always validate or push `knowledge/<bundle>`, never `knowledge`.
+- To add a bundle, run `okfpm init --author knowledge/<bundle>`, which declares it under `authored` in `.okf/okfpm.yaml` and creates its `index.md`, then `npx projen`. The `KnowledgeBundles` component finds every subdirectory with an `index.md` when it synthesizes.
+- `knowledge/okfpm/` is an OKF v0.3 bundle written by hand that summarizes the documentation for agents: guides, one reference concept per command in `reference/cli/`, the project files, the JSON output, the environment variables, the artifact format and OKF itself.
+- Keep `knowledge/okfpm/` in step with `docs/` by hand: a change to the documentation or to a command updates the matching concept, its `generated`, and `log.md`, in the same pull request.
+- The writing rules of the okfpm block below apply to every bundle of `knowledge/`.
+- The `log.md` of each bundle is its change history: always one line per concept and per change, `* **Creation**: …`, `* **Update**: …` or `* **Verification**: human:<id> reviewed and confirmed [Title](path).`, each linking its concept, under the `## YYYY-MM-DD` section of the day, newest first. Never one line for several concepts: a change that touches ten concepts writes ten lines.
+- Every build runs `okfpm validate knowledge/<bundle> --strict` for each bundle with the bundled CLI (`npx projen knowledge:validate`). Every release publishes, with the released CLI under the release version, each bundle whose root `index.md` names its repository with `x-okfpm-repository`; a bundle without it is local only. It publishes with `--require-reviewed`: a bundle with a concept that no person has reviewed is not published.
+- The build never requires a review, so content can be written and tried first. Every pull request does: the `knowledge` workflow runs `npx projen knowledge:review`, and its check "Every concept is reviewed" fails while a concept of any bundle has no current `verified` entry from a `human:` id. That check is required to merge into `main`, so a pull request with unreviewed knowledge cannot be merged. Only a person records a review (`verified` with their `human:<id>`); a change in meaning needs a new one.
 
 ## Tests
 
