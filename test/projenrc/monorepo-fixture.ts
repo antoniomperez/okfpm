@@ -8,14 +8,15 @@ import {
   ClaudePlugin,
   ClaudePluginValidation,
   CodeStyle,
+  DocsPublishing,
   EndToEndTests,
   IntegrationTests,
+  KnowledgeBundle,
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
   StarlightDocsProject,
   UnifiedRelease,
-  VersionedDocsPublishing,
 } from '../../projenrc';
 
 /**
@@ -118,8 +119,16 @@ export class MonorepoFixture {
         minNodeVersion: CodeStyle.DOCS_MIN_NODE_VERSION,
         sidebar: [{ label: 'Guides', directory: 'guides' }],
       });
-      new VersionedDocsPublishing(root, {
+      new KnowledgeBundle(root, {
+        cli,
+        cliExecutable: cli.cliBundle,
+        release,
+        registry: 'ghcr.io',
+        nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+      });
+      new DocsPublishing(root, {
         docs,
+        cli,
         release,
         nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
         pnpmVersion: CodeStyle.PNPM_VERSION,
