@@ -229,7 +229,7 @@
           "exec": "pnpm --filter okfpm run test:e2e:prepare"
         },
         {
-          "exec": "npm install --prefix plugins/okfpm --no-save --no-package-lock --no-audit --no-fund --offline packages/cli/dist/js/okfpm-0.0.0.tgz"
+          "exec": "npm install --prefix plugins/okfpm --no-save --no-package-lock --no-audit --no-fund --offline packages/cli/dist/js/okfpm-1.0.0-rc.0.tgz"
         }
       ]
     },

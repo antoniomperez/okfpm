@@ -6,7 +6,7 @@
   },
   "metadata": {
     "description": "Claude Code plugins for the okfpm OKF package manager.",
-    "version": "0.0.0"
+    "version": "1.0.0-rc.0"
   },
   "allowCrossMarketplaceDependenciesOn": [
     "open-knowledge-format"

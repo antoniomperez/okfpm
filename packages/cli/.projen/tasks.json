@@ -51,7 +51,7 @@
             "--outfile=assets/bin/okfpm.mjs",
             "--packages=bundle",
             "--format=esm",
-            "--define:__OKFPM_VERSION__=\"0.0.0\"",
+            "--define:__OKFPM_VERSION__=\"1.0.0-rc.0\"",
             "--banner:js=#!/usr/bin/env node\nimport { createRequire as __okfpmCreateRequire } from 'node:module';\nconst require = __okfpmCreateRequire(import.meta.url);"
           ]
         },
@@ -78,7 +78,7 @@
             "--outfile=assets/index/index.mjs",
             "--packages=bundle",
             "--format=esm",
-            "--define:__OKFPM_VERSION__=\"0.0.0\"",
+            "--define:__OKFPM_VERSION__=\"1.0.0-rc.0\"",
             "--banner:js=import { createRequire as __okfpmCreateRequire } from 'node:module';\nconst require = __okfpmCreateRequire(import.meta.url);"
           ]
         }
