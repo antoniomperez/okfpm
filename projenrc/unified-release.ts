@@ -113,6 +113,22 @@ export class UnifiedRelease extends Component {
   public static readonly PRERELEASE_DIST_TAG = 'next';
 
   /**
+   * Seconds between two checks that npm serves a version it has just published.
+   */
+  public static readonly NPM_WAIT_INTERVAL_SECONDS = 15;
+
+  /**
+   * Checks that npm serves a version it has just published, about ten minutes in all: npm can
+   * take several minutes to process a new version.
+   */
+  public static readonly NPM_WAIT_ATTEMPTS = 40;
+
+  /**
+   * Shell loop header over every check that npm serves a new version.
+   */
+  public static readonly NPM_WAIT_LOOP = `for attempt in $(seq 1 ${UnifiedRelease.NPM_WAIT_ATTEMPTS}); do`;
+
+  /**
    * Expression of the tag the release created, for the steps of a follow-up job.
    */
   public static readonly TAG_EXPRESSION = `\${{ needs.${UnifiedRelease.JOB_ID}.outputs.tag }}`;
@@ -263,7 +279,7 @@ export class UnifiedRelease extends Component {
     });
     for (const plugin of plugins.filter((candidate) => candidate.packageJson)) {
       task.exec(
-        'for attempt in 1 2 3 4 5 6 7 8 9 10; do npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm shrinkwrap && exit 0; echo "npm has not served the new version yet, retrying in 15s"; sleep 15; done; exit 1',
+        `${UnifiedRelease.NPM_WAIT_LOOP} npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm shrinkwrap && exit 0; echo "npm has not served the new version yet, retrying in ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}s"; sleep ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}; done; exit 1`,
         { name: `Shrinkwrap ${plugin.name}`, cwd: plugin.directory }
       );
     }
