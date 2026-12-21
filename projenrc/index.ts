@@ -8,5 +8,6 @@ export * from './integration-tests';
 export * from './okfpm-cli-project';
 export * from './okfpm-root-project';
 export * from './release-version';
+export * from './starlight-docs-project';
 export * from './unified-release';
 export * from './vitest';
