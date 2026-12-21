@@ -11,6 +11,7 @@ import {
   ReleaseVersion,
   StarlightDocsProject,
   UnifiedRelease,
+  VersionedDocsPublishing,
 } from './projenrc';
 
 const repository = 'https://github.com/antoniomperez/okfpm';
@@ -52,7 +53,7 @@ const marketplace = new ClaudeMarketplace(root, {
 });
 marketplace.addPlugin(plugin);
 
-new UnifiedRelease(root, {
+const release = new UnifiedRelease(root, {
   packages: [cli],
   plugins: [plugin],
   credentials: root.credentials,
@@ -100,7 +101,7 @@ plugin.addLocalPackageTask({
   tarball: `packages/cli/dist/js/${cli.package.packageName}-${version.value}.tgz`,
 });
 
-new StarlightDocsProject({
+const docs = new StarlightDocsProject({
   parent: root,
   cli,
   cliExecutable: cli.cliBundle,
@@ -117,6 +118,12 @@ new StarlightDocsProject({
     { label: 'Reference', directory: 'reference' },
     { label: 'Concepts', directory: 'concepts' },
   ],
+});
+new VersionedDocsPublishing(root, {
+  docs,
+  release,
+  nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+  pnpmVersion: CodeStyle.PNPM_VERSION,
 });
 
 root.synth();

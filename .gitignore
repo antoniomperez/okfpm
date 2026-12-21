@@ -59,4 +59,5 @@ jspm_packages/
 !/plugins/okfpm/hooks/hooks.json
 !/.github/workflows/plugins.yml
 /plugins/okfpm/node_modules/
+!/.github/workflows/docs.yml
 !/.projenrc.ts

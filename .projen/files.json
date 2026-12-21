@@ -5,6 +5,7 @@
     ".gitattributes",
     ".github/pull_request_template.md",
     ".github/workflows/build.yml",
+    ".github/workflows/docs.yml",
     ".github/workflows/e2e.yml",
     ".github/workflows/integration.yml",
     ".github/workflows/plugins.yml",

@@ -5,7 +5,7 @@ import {
   GithubWorkflow,
   WorkflowSteps,
 } from 'projen/lib/github';
-import { JobPermission, JobStep } from 'projen/lib/github/workflows-model';
+import { Job, JobPermission, JobStep } from 'projen/lib/github/workflows-model';
 import { NodeProject } from 'projen/lib/javascript';
 import { ClaudePlugin } from './claude-plugin';
 import { ReleaseVersion } from './release-version';
@@ -84,6 +84,16 @@ export class UnifiedRelease extends Component {
   public static readonly ARTIFACTS_DIRECTORY = 'dist';
 
   /**
+   * Id of the job that releases.
+   */
+  public static readonly JOB_ID = 'release';
+
+  /**
+   * Expression of the tag the release created, for the steps of a follow-up job.
+   */
+  public static readonly TAG_EXPRESSION = `\${{ needs.${UnifiedRelease.JOB_ID}.outputs.tag }}`;
+
+  /**
    * The version component that computes the next version.
    */
   public readonly version: Version;
@@ -141,6 +151,22 @@ export class UnifiedRelease extends Component {
         options.pnpmVersion
       );
     }
+  }
+
+  /**
+   * Adds a job to the release workflow that runs once a release was published, never on a dry run
+   * or when there was nothing to release. Its steps read the new tag from
+   * {@link UnifiedRelease.TAG_EXPRESSION}.
+   *
+   * @param id the id of the job
+   * @param job the job
+   */
+  public addFollowUpJob(id: string, job: Job): void {
+    this.workflow?.addJob(id, {
+      ...job,
+      needs: [UnifiedRelease.JOB_ID, ...(job.needs ?? [])],
+      if: `needs.${UnifiedRelease.JOB_ID}.outputs.published == 'true'`,
+    });
   }
 
   private get versionFilePath(): string {
@@ -306,6 +332,12 @@ export class UnifiedRelease extends Component {
         ].join('\n'),
       },
       {
+        id: 'publication',
+        name: 'Record the publication',
+        if: publishing,
+        run: 'echo "published=true" >> $GITHUB_OUTPUT',
+      },
+      {
         name: 'Create GitHub release',
         if: publishing,
         env: {
@@ -315,8 +347,12 @@ export class UnifiedRelease extends Component {
         run: `gh release create "$TAG" --title "$TAG" --notes-file ${this.changelogFilePath} --verify-tag`,
       },
     ];
-    workflow.addJob('release', {
+    workflow.addJob(UnifiedRelease.JOB_ID, {
       runsOn: ['ubuntu-latest'],
+      outputs: {
+        tag: { stepId: 'check', outputName: 'tag' },
+        published: { stepId: 'publication', outputName: 'published' },
+      },
       permissions: {
         contents: JobPermission.WRITE,
         idToken: JobPermission.WRITE,

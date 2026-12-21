@@ -10,4 +10,5 @@ export * from './okfpm-root-project';
 export * from './release-version';
 export * from './starlight-docs-project';
 export * from './unified-release';
+export * from './versioned-docs-publishing';
 export * from './vitest';
