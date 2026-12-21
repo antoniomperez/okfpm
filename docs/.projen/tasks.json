@@ -1,0 +1,208 @@
+{
+  "manifestVersion": 3,
+  "env": {
+    "PATH": "$(pnpm -c exec \"node --print process.env.PATH\")"
+  },
+  "tasks": {
+    "build": {
+      "name": "build",
+      "description": "Full release build",
+      "steps": [
+        {
+          "spawn": "pre-compile"
+        },
+        {
+          "spawn": "compile"
+        },
+        {
+          "spawn": "post-compile"
+        },
+        {
+          "spawn": "test"
+        },
+        {
+          "spawn": "package"
+        }
+      ]
+    },
+    "compile": {
+      "name": "compile",
+      "description": "Only compile",
+      "steps": [
+        {
+          "execArgs": [
+            "tsc",
+            "--build"
+          ]
+        }
+      ]
+    },
+    "default": {
+      "name": "default",
+      "description": "Synthesize project files",
+      "steps": [
+        {
+          "exec": "pnpm exec projen default",
+          "cwd": ".."
+        }
+      ]
+    },
+    "dev": {
+      "name": "dev",
+      "description": "Serve the documentation site locally and reload it on every change",
+      "steps": [
+        {
+          "exec": "astro dev"
+        }
+      ]
+    },
+    "docs:cli": {
+      "name": "docs:cli",
+      "description": "Generate reference/cli.md from the --help output of the bundled CLI",
+      "steps": [
+        {
+          "exec": "node lib/cli-reference-main.js ../packages/cli/assets/bin/okfpm.mjs src/content/docs/reference/cli.md"
+        }
+      ]
+    },
+    "eslint": {
+      "name": "eslint",
+      "description": "Runs eslint against the codebase",
+      "env": {
+        "ESLINT_USE_FLAT_CONFIG": "false",
+        "NODE_NO_WARNINGS": "1"
+      },
+      "steps": [
+        {
+          "execArgs": [
+            "eslint",
+            "--ext",
+            ".ts,.tsx",
+            "--fix",
+            "--no-error-on-unmatched-pattern",
+            "$@",
+            "tools",
+            "test",
+            "build-tools"
+          ],
+          "receiveArgs": true
+        }
+      ]
+    },
+    "install": {
+      "name": "install",
+      "description": "Install project dependencies and update lockfile (non-frozen)",
+      "steps": [
+        {
+          "exec": "pnpm i --no-frozen-lockfile"
+        }
+      ]
+    },
+    "install:ci": {
+      "name": "install:ci",
+      "description": "Install project dependencies using frozen lockfile",
+      "steps": [
+        {
+          "exec": "pnpm i --frozen-lockfile"
+        }
+      ]
+    },
+    "package": {
+      "name": "package",
+      "description": "Creates the distribution package"
+    },
+    "post-compile": {
+      "name": "post-compile",
+      "description": "Runs after successful compilation",
+      "steps": [
+        {
+          "spawn": "docs:cli"
+        },
+        {
+          "spawn": "site:build"
+        }
+      ]
+    },
+    "pre-compile": {
+      "name": "pre-compile",
+      "description": "Prepare the project for compilation"
+    },
+    "preview": {
+      "name": "preview",
+      "description": "Serve the built documentation site locally",
+      "steps": [
+        {
+          "exec": "astro preview"
+        }
+      ]
+    },
+    "publish:version": {
+      "name": "publish:version",
+      "description": "Build the version of version.json and publish it into the gh-pages checkout given by OKFPM_PAGES_DIRECTORY",
+      "steps": [
+        {
+          "exec": "node lib/publish-main.js ../version.json /okfpm"
+        }
+      ]
+    },
+    "site:build": {
+      "name": "site:build",
+      "description": "Build the documentation site with Astro and check that every internal link resolves",
+      "steps": [
+        {
+          "exec": "astro build"
+        },
+        {
+          "exec": "node lib/check-links-main.js dist /"
+        }
+      ]
+    },
+    "test": {
+      "name": "test",
+      "description": "Run tests",
+      "steps": [
+        {
+          "exec": "vitest run --project unit --coverage --reporter=default --reporter=junit --outputFile.junit=test-reports/unit.xml",
+          "receiveArgs": true
+        },
+        {
+          "spawn": "eslint"
+        }
+      ]
+    },
+    "test:update": {
+      "name": "test:update",
+      "description": "Run the unit tests and update their snapshots",
+      "steps": [
+        {
+          "exec": "vitest run --project unit --update",
+          "receiveArgs": true
+        }
+      ]
+    },
+    "test:watch": {
+      "name": "test:watch",
+      "description": "Run the unit tests in watch mode",
+      "steps": [
+        {
+          "exec": "vitest --project unit",
+          "receiveArgs": true
+        }
+      ]
+    },
+    "watch": {
+      "name": "watch",
+      "description": "Watch & compile in the background",
+      "steps": [
+        {
+          "execArgs": [
+            "tsc",
+            "--build",
+            "-w"
+          ]
+        }
+      ]
+    }
+  },
+  "//": "~~ Generated by projen. To modify, edit .projenrc.js and run \"pnpm exec projen\"."
+}

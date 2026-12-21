@@ -12,6 +12,7 @@
     "clobber": "projen clobber",
     "compile": "projen compile",
     "default": "projen default",
+    "docs:dev": "projen docs:dev",
     "eject": "projen eject",
     "eslint": "projen eslint",
     "package": "projen package",

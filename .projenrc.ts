@@ -9,6 +9,7 @@ import {
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
+  StarlightDocsProject,
   UnifiedRelease,
 } from './projenrc';
 
@@ -18,8 +19,13 @@ const owner = {
   url: 'https://github.com/antoniomperez',
 };
 const version = ReleaseVersion.fromFile();
+const site = 'https://antoniomperez.github.io';
+const basePath = '/okfpm';
 
-const root = new OkfpmRootProject({ repository });
+const root = new OkfpmRootProject({
+  repository,
+  workspacePackages: ['packages/*', 'docs'],
+});
 const cli = new OkfpmCliProject({ parent: root, version, repository });
 
 const plugin = new ClaudePlugin(root, {
@@ -92,6 +98,25 @@ plugin.addLocalPackageTask({
   taskName: 'plugin:link',
   buildCommand: `pnpm --filter ${cli.package.packageName} run ${e2e.prepareTask.name}`,
   tarball: `packages/cli/dist/js/${cli.package.packageName}-${version.value}.tgz`,
+});
+
+new StarlightDocsProject({
+  parent: root,
+  cli,
+  cliExecutable: cli.cliBundle,
+  title: 'okfpm',
+  description:
+    'okfpm is a package manager for Open Knowledge Format (OKF) bundles: validate, publish and install knowledge as OCI artifacts.',
+  site,
+  basePath,
+  repository,
+  minNodeVersion: CodeStyle.DOCS_MIN_NODE_VERSION,
+  sidebar: [
+    { label: 'Getting started', directory: 'getting-started' },
+    { label: 'Guides', directory: 'guides' },
+    { label: 'Reference', directory: 'reference' },
+    { label: 'Concepts', directory: 'concepts' },
+  ],
 });
 
 root.synth();

@@ -25,6 +25,11 @@ export class CodeStyle {
   public static readonly WORKFLOW_NODE_VERSION = '22';
 
   /**
+   * Lowest Node.js version the documentation site builds with, which Astro sets.
+   */
+  public static readonly DOCS_MIN_NODE_VERSION = '22.23.4';
+
+  /**
    * Prettier options shared by every project.
    */
   public static get prettierOptions(): javascript.PrettierOptions {

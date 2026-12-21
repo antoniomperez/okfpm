@@ -133,6 +133,15 @@
         }
       ]
     },
+    "docs:dev": {
+      "name": "docs:dev",
+      "description": "Serve the documentation site locally and reload it on every change",
+      "steps": [
+        {
+          "exec": "pnpm --filter @okfpm/docs run dev"
+        }
+      ]
+    },
     "eject": {
       "name": "eject",
       "description": "Remove projen from the project",
