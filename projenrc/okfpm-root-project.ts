@@ -1,5 +1,5 @@
 import { javascript, typescript } from 'projen';
-import { GithubCredentials } from 'projen/lib/github';
+import { GithubCredentials, PullRequestLintTrigger } from 'projen/lib/github';
 import { AppPermission } from 'projen/lib/github/workflows-model';
 import { UpgradeDependenciesSchedule } from 'projen/lib/javascript';
 import { CodeStyle } from './code-style';
@@ -92,6 +92,7 @@ export class OkfpmRootProject extends typescript.TypeScriptProject {
         mergify: false,
         projenCredentials: credentials,
         pullRequestLintOptions: {
+          trigger: PullRequestLintTrigger.PULL_REQUEST,
           semanticTitleOptions: {
             types: [
               'feat',
