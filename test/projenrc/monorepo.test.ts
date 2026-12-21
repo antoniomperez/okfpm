@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { MonorepoFixture } from './monorepo-fixture';
+import { CodeStyle } from '../../projenrc';
 
 describe('okfpm monorepo synthesis', () => {
   let monorepo: MonorepoFixture;
@@ -10,9 +11,10 @@ describe('okfpm monorepo synthesis', () => {
   });
 
   describe('workspace', () => {
-    it('keeps the plugins out of the pnpm workspace', () => {
+    it('keeps the plugins out of the pnpm workspace and the docs in it', () => {
       expect(parse(monorepo.file('pnpm-workspace.yaml')).packages).toEqual([
         'packages/*',
+        'docs',
       ]);
     });
 
@@ -260,7 +262,7 @@ describe('okfpm monorepo synthesis', () => {
   describe('UnifiedRelease component', () => {
     it('runs every release step in one job, in order', () => {
       const workflow = parse(monorepo.file('.github/workflows/release.yml'));
-      expect(Object.keys(workflow.jobs)).toEqual(['release']);
+      expect(Object.keys(workflow.jobs)).toEqual(['release', 'docs']);
       const job = workflow.jobs.release;
       expect(job.permissions).toEqual({
         contents: 'write',
@@ -305,6 +307,100 @@ describe('okfpm monorepo synthesis', () => {
         'npm publish "packages/cli/dist/js/okfpm-$VERSION.tgz" --provenance --access public'
       );
       expect(tasks['release:shrinkwrap'].steps[0].cwd).toBe('plugins/okfpm');
+    });
+  });
+
+  describe('StarlightDocsProject', () => {
+    it('is a private package with the Starlight site and its Node.js floor', () => {
+      const pkg = monorepo.file('docs/package.json');
+      expect(pkg).toMatchObject({
+        name: '@okfpm/docs',
+        private: true,
+        type: 'module',
+        engines: { node: `>= ${CodeStyle.DOCS_MIN_NODE_VERSION}` },
+      });
+      expect(Object.keys(pkg.devDependencies)).toEqual(
+        expect.arrayContaining(['astro', '@astrojs/starlight', 'okfpm'])
+      );
+      expect(pkg.devDependencies.okfpm).toBe('workspace:*');
+    });
+
+    it('reads the base path and output directory of each build from the environment', () => {
+      const config = monorepo.file('docs/astro.config.mjs') as string;
+      expect(config).toContain("base: process.env.OKFPM_DOCS_BASE ?? '/',");
+      expect(config).toContain(
+        "outDir: process.env.OKFPM_DOCS_OUT_DIR ?? './dist',"
+      );
+      expect(config).toContain(
+        "components: { SocialIcons: './src/components/SocialIcons.astro' },"
+      );
+      expect(config).toContain(
+        'sidebar: [{"label":"Guides","items":[{"autogenerate":{"directory":"guides"}}]}],'
+      );
+      expect(config).toContain(
+        'editLink: { baseUrl: "https://github.com/example/okfpm/edit/main/docs/" },'
+      );
+    });
+
+    it('generates the command reference, builds the site and checks its links on every build', () => {
+      const tasks = monorepo.file('docs/.projen/tasks.json').tasks;
+      expect(tasks['post-compile'].steps).toEqual([
+        { spawn: 'docs:cli' },
+        { spawn: 'site:build' },
+      ]);
+      expect(tasks['docs:cli'].steps[0].exec).toBe(
+        'node lib/cli-reference-main.js ../packages/cli/assets/bin/okfpm.mjs src/content/docs/reference/cli.md'
+      );
+      expect(tasks['site:build'].steps).toEqual([
+        { exec: 'astro build' },
+        { exec: 'node lib/check-links-main.js dist /' },
+      ]);
+      expect(tasks['publish:version'].steps[0].exec).toBe(
+        'node lib/publish-main.js ../version.json /okfpm'
+      );
+      expect(
+        monorepo.file('.projen/tasks.json').tasks['docs:dev'].steps[0].exec
+      ).toBe('pnpm --filter @okfpm/docs run dev');
+    });
+  });
+
+  describe('VersionedDocsPublishing component', () => {
+    it('publishes the documentation of a release after it was published', () => {
+      const workflow = parse(monorepo.file('.github/workflows/release.yml'));
+      expect(workflow.jobs.release.outputs).toEqual({
+        tag: '${{ steps.check.outputs.tag }}',
+        published: '${{ steps.publication.outputs.published }}',
+      });
+      const job = workflow.jobs.docs;
+      expect(job.needs).toBe('release');
+      expect(job.if).toBe("needs.release.outputs.published == 'true'");
+      expect(job.permissions).toEqual({ contents: 'write' });
+      expect(job.concurrency).toBe('docs-pages');
+      expect(job.steps[0].with.ref).toBe('${{ needs.release.outputs.tag }}');
+    });
+
+    it('publishes the documentation of any tag on demand into gh-pages', () => {
+      const workflow = parse(monorepo.file('.github/workflows/docs.yml'));
+      expect(workflow.on.workflow_dispatch.inputs.tag.required).toBe(true);
+      const steps = workflow.jobs.docs.steps;
+      expect(steps[0].with.ref).toBe('${{ inputs.tag }}');
+      const names = steps.map((step: { name: string }) => step.name);
+      expect(names).toEqual(
+        expect.arrayContaining([
+          'Check out gh-pages',
+          'Build and place the documentation',
+          'Push gh-pages',
+        ])
+      );
+      const place = steps.find(
+        (step: { name: string }) =>
+          step.name === 'Build and place the documentation'
+      );
+      expect(place).toMatchObject({
+        'working-directory': 'docs',
+        run: 'pnpm exec projen publish:version',
+        env: { OKFPM_PAGES_DIRECTORY: '${{ github.workspace }}/.gh-pages' },
+      });
     });
   });
 
