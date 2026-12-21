@@ -199,10 +199,10 @@
     },
     "knowledge:validate": {
       "name": "knowledge:validate",
-      "description": "Validate the OKF bundle in knowledge/ strictly with the bundled CLI",
+      "description": "Validate every OKF bundle of knowledge/ strictly with the bundled CLI",
       "steps": [
         {
-          "exec": "node packages/cli/assets/bin/okfpm.mjs validate knowledge --strict"
+          "exec": "node packages/cli/assets/bin/okfpm.mjs validate knowledge/okfpm --strict"
         }
       ]
     },

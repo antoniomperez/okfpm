@@ -1,3 +1,4 @@
+export * from './authored-bundle';
 export * from './claude-code-hooks-project';
 export * from './claude-marketplace';
 export * from './claude-plugin';
@@ -6,7 +7,7 @@ export * from './code-style';
 export * from './docs-publishing';
 export * from './end-to-end-tests';
 export * from './integration-tests';
-export * from './knowledge-bundle';
+export * from './knowledge-bundles';
 export * from './okfpm-cli-project';
 export * from './okfpm-root-project';
 export * from './release-version';

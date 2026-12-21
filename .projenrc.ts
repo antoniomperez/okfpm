@@ -7,7 +7,7 @@ import {
   DocsPublishing,
   EndToEndTests,
   IntegrationTests,
-  KnowledgeBundle,
+  KnowledgeBundles,
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
@@ -127,7 +127,7 @@ const docs = new StarlightDocsProject({
     { label: 'Releases', directory: 'releases' },
   ],
 });
-new KnowledgeBundle(root, {
+new KnowledgeBundles(root, {
   cli,
   cliExecutable: cli.cliBundle,
   release,

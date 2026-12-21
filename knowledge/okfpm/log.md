@@ -2,6 +2,29 @@
 
 ## 2026-12-21
 
+* **Update**: [Claude Code plugin](guides/claude-code.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Consume bundles](guides/consume-bundles.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Install okfpm](guides/install.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Publish bundles](guides/publish-bundles.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Write bundles](guides/write-bundles.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Artifact format](reference/artifact-format.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Environment variables](reference/environment.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [JSON output](reference/json-output.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [Project files](reference/project-files.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm add](reference/cli/add.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm init](reference/cli/init.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm inspect](reference/cli/inspect.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm install](reference/cli/install.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm list](reference/cli/list.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm outdated](reference/cli/outdated.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm pack](reference/cli/pack.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm pull](reference/cli/pull.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm push](reference/cli/push.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm remove](reference/cli/remove.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm update](reference/cli/update.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm validate](reference/cli/validate.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [okfpm verify](reference/cli/verify.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
+* **Update**: [OKF bundles](concepts/okf-bundles.md) moved with the bundle from `knowledge/` to `knowledge/okfpm/` of the repository; its path in the bundle and its meaning are unchanged.
 * **Verification**: human:antonio-marquez reviewed and confirmed [Claude Code plugin](guides/claude-code.md).
 * **Verification**: human:antonio-marquez reviewed and confirmed [Consume bundles](guides/consume-bundles.md).
 * **Verification**: human:antonio-marquez reviewed and confirmed [Install okfpm](guides/install.md).
