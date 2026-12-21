@@ -108,7 +108,9 @@ jobs:
         env:
           TAG: ${{ steps.check.outputs.tag }}
           GH_TOKEN: ${{ steps.generate_token.outputs.token }}
-        run: gh release create "$TAG" --title "$TAG" --notes-file dist/changelog.md --verify-tag
+        run: |-
+          case "$TAG" in *-*) PRERELEASE=--prerelease ;; *) PRERELEASE= ;; esac
+          gh release create "$TAG" --title "$TAG" --notes-file dist/changelog.md --verify-tag $PRERELEASE
   knowledge:
     needs: release
     runs-on: ubuntu-latest

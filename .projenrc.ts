@@ -65,6 +65,8 @@ const release = new UnifiedRelease(root, {
   plugins: [plugin],
   credentials: root.credentials,
   pnpmVersion: CodeStyle.PNPM_VERSION,
+  majorVersion: 1,
+  prerelease: 'rc',
 });
 
 new IntegrationTests(root, {

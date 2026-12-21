@@ -61,6 +61,24 @@ export interface UnifiedReleaseOptions {
    * @default ReleaseVersion.FILE_NAME
    */
   readonly versionFile?: string;
+
+  /**
+   * The only major version released: the first release starts at `<major>.0.0` and a bump to
+   * another major version fails.
+   *
+   * @default - any major version, starting at 0.0.0
+   */
+  readonly majorVersion?: number;
+
+  /**
+   * Pre-release identifier of every version, such as `rc`: the first release is
+   * `<major>.0.0-rc.0` and each release increments the number. Remove it to release the
+   * stable version. A pre-release is published to the npm dist-tag
+   * {@link UnifiedRelease.PRERELEASE_DIST_TAG} and as a GitHub pre-release.
+   *
+   * @default - stable releases
+   */
+  readonly prerelease?: string;
 }
 
 /**
@@ -87,6 +105,12 @@ export class UnifiedRelease extends Component {
    * Id of the job that releases.
    */
   public static readonly JOB_ID = 'release';
+
+  /**
+   * npm dist-tag of pre-release versions, so that `npm install` keeps installing the latest
+   * stable version.
+   */
+  public static readonly PRERELEASE_DIST_TAG = 'next';
 
   /**
    * Expression of the tag the release created, for the steps of a follow-up job.
@@ -138,6 +162,13 @@ export class UnifiedRelease extends Component {
       releasableCommits:
         options.releasableCommits ?? ReleasableCommits.featuresAndFixes(),
     });
+    const bumpEnvironment = this.version.envForBranch({
+      majorVersion: options.majorVersion,
+      prerelease: options.prerelease,
+    });
+    for (const [name, value] of Object.entries(bumpEnvironment)) {
+      this.version.bumpTask.env(name, value);
+    }
 
     this.syncVersionTask = this.addSyncVersionTask();
     this.publishTask = this.addPublishTask(options.packages);
@@ -217,7 +248,7 @@ export class UnifiedRelease extends Component {
         `${name.replace(/^@/, '').replace('/', '-')}-$VERSION.tgz`
       );
       task.exec(
-        `if npm view "${name}@$VERSION" version > /dev/null 2>&1; then echo "${name}@$VERSION is already published"; else npm publish "${tarball}" --provenance --access public; fi`,
+        `if npm view "${name}@$VERSION" version > /dev/null 2>&1; then echo "${name}@$VERSION is already published"; else case "$VERSION" in *-*) DIST_TAG=${UnifiedRelease.PRERELEASE_DIST_TAG} ;; *) DIST_TAG=latest ;; esac; npm publish "${tarball}" --provenance --access public --tag "$DIST_TAG"; fi`,
         { name: `Publish ${name}` }
       );
     }
@@ -344,7 +375,10 @@ export class UnifiedRelease extends Component {
           TAG: '${{ steps.check.outputs.tag }}',
           GH_TOKEN: credentials.tokenRef,
         },
-        run: `gh release create "$TAG" --title "$TAG" --notes-file ${this.changelogFilePath} --verify-tag`,
+        run: [
+          'case "$TAG" in *-*) PRERELEASE=--prerelease ;; *) PRERELEASE= ;; esac',
+          `gh release create "$TAG" --title "$TAG" --notes-file ${this.changelogFilePath} --verify-tag $PRERELEASE`,
+        ].join('\n'),
       },
     ];
     workflow.addJob(UnifiedRelease.JOB_ID, {
