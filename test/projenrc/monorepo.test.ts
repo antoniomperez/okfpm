@@ -526,7 +526,7 @@ describe('okfpm monorepo synthesis', () => {
       ).toEqual(
         expect.arrayContaining([
           'pnpm exec projen bundle',
-          'pnpm exec projen compile',
+          'pnpm exec projen compile && pnpm exec projen post-compile',
           'actions/configure-pages@v6.0.0',
           'actions/upload-pages-artifact@v5.0.1',
           'actions/deploy-pages@v5.0.1',
