@@ -141,6 +141,7 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 - One version for everything: the CLI, the plugin and the marketplace `metadata.version` share the version in `version.json`.
 - Only the release workflow writes `version.json`. Never edit it or any version field by hand; synthesis copies it into every manifest.
 - Releases run from `.github/workflows/release.yml` (the `UnifiedRelease` component): bump from the commits, publish to npm with provenance, pin the CLI in the plugin's `npm-shrinkwrap.json`, commit and tag `main`, create the GitHub release.
+- `majorVersion` and `prerelease` of `UnifiedRelease` in `.projenrc.ts` bound the bump. With `majorVersion: 1` and `prerelease: 'rc'`, the first release is `1.0.0-rc.0` and each release increments the candidate; remove `prerelease` to release `1.0.0`. A pre-release goes to the npm dist-tag `next`, so `npm install okfpm` keeps the latest stable version, and becomes a GitHub pre-release.
 - Then its `docs` job (the `DocsPublishing` component) builds the documentation of the new tag and deploys it to GitHub Pages with the Pages actions, replacing the previous one. The `docs` workflow deploys any tag or branch on demand. GitHub Pages must be set to deploy from GitHub Actions (Settings → Pages → Source).
 - The version bump and the changelog come from the commit messages, so commit types matter.
 
