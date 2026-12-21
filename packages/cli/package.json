@@ -73,7 +73,7 @@
   },
   "main": "assets/index/index.mjs",
   "license": "Apache-2.0",
-  "homepage": "https://antoniomperez.github.io/okfpm/latest/",
+  "homepage": "https://antoniomperez.github.io/okfpm/",
   "publishConfig": {
     "access": "public"
   },

@@ -22,7 +22,7 @@ const owner = {
 const version = ReleaseVersion.fromFile();
 const site = 'https://antoniomperez.github.io';
 const basePath = '/okfpm';
-const documentation = `${site}${basePath}/latest/`;
+const documentation = `${site}${basePath}/`;
 
 const root = new OkfpmRootProject({
   repository,
