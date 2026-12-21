@@ -47,4 +47,22 @@ okfpm validate wiki --strict
 
 `validate` checks the structural rules of OKF: only the root `index.md` has frontmatter, `index.md` and `log.md` are reserved, every concept has a `type`, links stay inside the bundle and lead somewhere. Problems are warnings, and `--strict` turns them into a failure.
 
+## Review before publishing
+
+Content written by an agent or a tool is `unverified` until a person reviews it. The person records the review in the concept, under their own id:
+
+```yaml
+verified:
+  - by: "human:ada"
+    at: "2026-07-01T09:00:00Z"
+```
+
+A review counts only when it is not older than `generated.at`, so a change in meaning needs a new one. To check that every concept is reviewed:
+
+```sh
+okfpm validate wiki --require-reviewed
+```
+
+Without the option, `validate` still lists every concept that is not human-reviewed, with its trust tier, without failing. `--require-reviewed` fails for each of them, even without `--strict`.
+
 When the bundle is ready to share, [publish it](../publishing/).
