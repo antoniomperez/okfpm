@@ -328,6 +328,17 @@ describe('okfpm monorepo synthesis', () => {
       expect(tasks['release:shrinkwrap'].shell).toEqual(['bash', '-c']);
     });
 
+    it('waits about ten minutes for npm to serve the new version before locking the plugin', () => {
+      const tasks = monorepo.file('.projen/tasks.json').tasks;
+      const step = tasks['release:shrinkwrap'].steps[0].exec as string;
+      expect(step.startsWith('for attempt in $(seq 1 40); do')).toBe(true);
+      expect(step).toContain('sleep 15');
+      expect(
+        UnifiedRelease.NPM_WAIT_ATTEMPTS *
+          UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS
+      ).toBe(600);
+    });
+
     it('bumps only release candidates of the configured major version', () => {
       const bump = monorepo.file('.projen/tasks.json').tasks.bump;
       expect(bump.env).toMatchObject({ MAJOR: '1', PRERELEASE: 'rc' });
@@ -459,6 +470,10 @@ describe('okfpm monorepo synthesis', () => {
       expect(job.permissions).toEqual({ contents: 'read', packages: 'write' });
       const names = job.steps.map((step: { name: string }) => step.name);
       expect(names).toContain('Wait until npm serves okfpm');
+      const wait = job.steps.find(
+        (step: { name: string }) => step.name === 'Wait until npm serves okfpm'
+      );
+      expect(wait.run).toContain(UnifiedRelease.NPM_WAIT_LOOP);
       expect(
         names.filter((name: string) => name.startsWith('Publish'))
       ).toEqual(['Publish knowledge/okfpm/']);
