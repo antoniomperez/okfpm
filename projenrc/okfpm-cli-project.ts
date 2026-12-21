@@ -28,6 +28,11 @@ export interface OkfpmCliProjectOptions {
    * Source repository URL.
    */
   readonly repository?: string;
+
+  /**
+   * URL of the documentation, the `homepage` of the package.
+   */
+  readonly homepage?: string;
 }
 
 /**
@@ -75,6 +80,7 @@ export class OkfpmCliProject extends typescript.TypeScriptProject {
       ],
       license: 'Apache-2.0',
       repository: options.repository,
+      homepage: options.homepage,
       defaultReleaseBranch: 'main',
       packageManager: javascript.NodePackageManager.PNPM,
       pnpmVersion: CodeStyle.PNPM_VERSION,
