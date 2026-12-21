@@ -22,12 +22,18 @@ const owner = {
 const version = ReleaseVersion.fromFile();
 const site = 'https://antoniomperez.github.io';
 const basePath = '/okfpm';
+const documentation = `${site}${basePath}/latest/`;
 
 const root = new OkfpmRootProject({
   repository,
   workspacePackages: ['packages/*', 'docs'],
 });
-const cli = new OkfpmCliProject({ parent: root, version, repository });
+const cli = new OkfpmCliProject({
+  parent: root,
+  version,
+  repository,
+  homepage: documentation,
+});
 
 const plugin = new ClaudePlugin(root, {
   name: 'okfpm',
@@ -35,7 +41,7 @@ const plugin = new ClaudePlugin(root, {
     'Install, verify and publish Open Knowledge Format (OKF) bundles from Claude Code with the okfpm CLI.',
   version,
   author: owner,
-  homepage: repository,
+  homepage: documentation,
   repository,
   license: 'Apache-2.0',
   keywords: ['okf', 'open-knowledge-format', 'okfpm', 'knowledge', 'oci'],
