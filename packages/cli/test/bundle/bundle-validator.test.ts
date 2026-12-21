@@ -82,4 +82,31 @@ describe('BundleValidator', () => {
       'index.md: "okf_version" must be a quoted string [index-metadata]',
     ]);
   });
+
+  it('reports concepts that are not human-reviewed only on request', () => {
+    const bundle = BundleBuilder.from({
+      'a.md': '---\ntype: a\n---\n',
+      'b.md':
+        '---\ntype: b\ngenerated: { by: tool/1, at: "2026-06-30T14:00:00Z" }\nverified:\n  - { by: "human:ada", at: "2026-07-01T00:00:00Z" }\n---\n',
+    });
+    expect(validator.validate(bundle).issues).toEqual([]);
+    expect(
+      validator.validate(bundle, { requireReviewed: true }).format()
+    ).toEqual([
+      'a.md: the concept is unverified: it needs a "verified" event by a "human:" actor at or after "generated.at" [unreviewed-concept]',
+    ]);
+  });
+
+  it('fails only required rules outside strict mode', () => {
+    const report = validator.validate(
+      BundleBuilder.from({
+        'a.md': '---\ntype: a\n---\n[gone](missing.md)',
+      }),
+      { requireReviewed: true }
+    );
+    expect(report.failures(false).map((issue) => issue.rule)).toEqual([
+      'unreviewed-concept',
+    ]);
+    expect(report.failures(true)).toHaveLength(2);
+  });
 });

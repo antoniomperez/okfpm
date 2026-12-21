@@ -29,7 +29,22 @@ describe('okfpm command line', () => {
     fixture = await BundleFixture.create();
     const cli = new CliHarness();
     expect(await cli.run('validate', fixture.bundleDirectory)).toBe(0);
-    expect(cli.output.infos).toEqual(['The bundle is valid: 1 concept(s).']);
+    expect(cli.output.infos).toEqual([
+      'The bundle is valid: 1 concept(s).',
+      '1 concept(s) have no current verification by a "human:" actor, so --require-reviewed refuses the bundle:',
+      '  ops/restart.md: unverified',
+    ]);
+  });
+
+  it('reports the trust tier of every concept as JSON', async () => {
+    fixture = await BundleFixture.create();
+    const cli = new CliHarness();
+    expect(await cli.run('validate', fixture.bundleDirectory, '--json')).toBe(
+      0
+    );
+    expect((cli.output.values[0] as { trust: unknown }).trust).toEqual([
+      { path: 'ops/restart.md', tier: 'unverified' },
+    ]);
   });
 
   it('warns by default and fails in strict mode', async () => {
@@ -95,6 +110,60 @@ describe('okfpm command line', () => {
     expect(cli.output.infos).toContain(
       'org.opencontainers.image.title: Runbooks'
     );
+  });
+
+  it('fails to validate and push a bundle with unreviewed concepts on request', async () => {
+    fixture = await BundleFixture.create();
+    const cli = new CliHarness();
+    expect(
+      await cli.run('validate', fixture.bundleDirectory, '--require-reviewed')
+    ).toBe(1);
+    expect(cli.output.errors[0]).toBe(
+      'ops/restart.md: the concept is unverified: it needs a "verified" event by a "human:" actor at or after "generated.at" [unreviewed-concept]'
+    );
+    expect(
+      await cli.run(
+        'push',
+        fixture.bundleDirectory,
+        '--tag',
+        '1.0.0',
+        '--require-reviewed'
+      )
+    ).toBe(1);
+    expect(cli.output.errors.at(-1)).toMatch(/1 validation problem/);
+    expect(
+      await cli.run('inspect', `${FakeRegistry.HOST}/acme/runbooks:1.0.0`)
+    ).toBe(1);
+  });
+
+  it('pushes a bundle whose concepts are human-reviewed', async () => {
+    fixture = await BundleFixture.create({
+      ...BundleFixture.VALID,
+      'ops/restart.md':
+        '---\ntype: procedure\ngenerated: { by: tool/1, at: "2026-06-30T14:00:00Z" }\nverified: [{ by: "human:ada", at: "2026-07-01T09:00:00Z" }]\n---\n# Restart\n',
+    });
+    const cli = new CliHarness();
+    expect(
+      await cli.run(
+        'push',
+        fixture.bundleDirectory,
+        '--tag',
+        '1.0.0',
+        '--require-reviewed'
+      )
+    ).toBe(0);
+    expect(cli.output.warnings).toEqual([]);
+  });
+
+  it('warns when it pushes concepts that are not human-reviewed', async () => {
+    fixture = await BundleFixture.create();
+    const cli = new CliHarness();
+    expect(
+      await cli.run('push', fixture.bundleDirectory, '--tag', '1.0.0')
+    ).toBe(0);
+    expect(cli.output.warnings).toEqual([
+      '1 concept(s) have no current verification by a "human:" actor: run "okfpm validate" to list them, or add --require-reviewed to publish only reviewed content.',
+    ]);
   });
 
   it('requires a tag to push', async () => {
