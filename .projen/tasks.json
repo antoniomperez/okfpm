@@ -197,6 +197,15 @@
         }
       ]
     },
+    "knowledge:validate": {
+      "name": "knowledge:validate",
+      "description": "Validate the OKF bundle in knowledge/ strictly with the bundled CLI",
+      "steps": [
+        {
+          "exec": "node packages/cli/assets/bin/okfpm.mjs validate knowledge --strict"
+        }
+      ]
+    },
     "package": {
       "name": "package",
       "description": "Creates the distribution package"
@@ -235,6 +244,9 @@
         {
           "exec": "pnpm --recursive --workspace-concurrency=1 run build",
           "name": "Build every workspace package"
+        },
+        {
+          "spawn": "knowledge:validate"
         }
       ]
     },
