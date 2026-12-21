@@ -22,6 +22,11 @@ export interface PushOptions {
   readonly strict?: boolean;
 
   /**
+   * Fail when a concept is not human-reviewed.
+   */
+  readonly requireReviewed?: boolean;
+
+  /**
    * Use plain HTTP instead of HTTPS.
    */
   readonly plainHttp?: boolean;
@@ -67,6 +72,10 @@ export class PushCommand extends OkfpmCommand<PushOptions> {
       )
       .option('-t, --tag <tag>', 'tag to publish under')
       .option('--strict', 'fail when the bundle has validation problems')
+      .option(
+        '--require-reviewed',
+        'fail when a concept has no current verification by a human: actor'
+      )
       .option('--plain-http', 'use plain HTTP instead of HTTPS');
   }
 
@@ -77,10 +86,11 @@ export class PushCommand extends OkfpmCommand<PushOptions> {
     args: readonly (string | undefined)[],
     options: PushOptions
   ): Promise<void> {
-    const packed = await this.source.pack(
-      args[0] ?? '.',
-      options.strict ?? false
-    );
+    const packed = await this.source.pack(args[0] ?? '.', {
+      strict: options.strict,
+      requireReviewed: options.requireReviewed,
+      warnUnreviewed: true,
+    });
     const reference = this.resolveReference(
       args[1],
       BundleMetadata.of(packed.bundle),
