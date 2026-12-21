@@ -54,7 +54,7 @@ export interface StarlightDocsProjectOptions {
   readonly site: string;
 
   /**
-   * The path every version of the site is served under, such as `/okfpm`.
+   * The path the site is served under, such as `/okfpm`.
    */
   readonly basePath: string;
 
@@ -86,8 +86,8 @@ export interface StarlightDocsProjectOptions {
  *
  * projen owns its configuration: `package.json`, `astro.config.mjs`, `src/content.config.ts` and
  * the tasks. The pages are written by hand in `src/content/docs/`, except the command reference,
- * which `docs:cli` generates from the `--help` output of the bundled CLI on every build. The
- * TypeScript in `tools/` generates that reference and publishes a version of the site.
+ * which `docs:cli` generates from the `--help` output of the bundled CLI on every build with the
+ * TypeScript in `tools/`. The site describes the latest release only: it has no versions.
  */
 export class StarlightDocsProject extends typescript.TypeScriptProject {
   /**
@@ -101,19 +101,9 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
   public static readonly CLI_REFERENCE = 'reference/cli.md';
 
   /**
-   * Environment variable with the base path of a build, such as `/okfpm/1.3/`.
+   * Directory of the built site, relative to the project.
    */
-  public static readonly BASE_VARIABLE = 'OKFPM_DOCS_BASE';
-
-  /**
-   * Environment variable with the output directory of a build.
-   */
-  public static readonly OUT_DIR_VARIABLE = 'OKFPM_DOCS_OUT_DIR';
-
-  /**
-   * Environment variable with the documented version, read by the version selector.
-   */
-  public static readonly VERSION_VARIABLE = 'PUBLIC_OKFPM_DOCS_VERSION';
+  public static readonly OUTPUT_DIRECTORY = 'dist';
 
   /**
    * Task that generates the command reference.
@@ -129,11 +119,6 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
    * Task that serves the site locally while it is edited.
    */
   public readonly devTask: Task;
-
-  /**
-   * Task that builds one version of the site and publishes it into a `gh-pages` checkout.
-   */
-  public readonly publishVersionTask: Task;
 
   /**
    * The origin the site is served from.
@@ -192,7 +177,10 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
           types: ['node'],
         },
       },
-      gitignore: ['/dist/', '/.astro/'],
+      gitignore: [
+        `/${StarlightDocsProject.OUTPUT_DIRECTORY}/`,
+        '/.astro/',
+      ],
     });
     this.site = options.site;
     this.basePath = options.basePath.replace(/\/+$/, '');
@@ -215,7 +203,9 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
         'Build the documentation site with Astro and check that every internal link resolves',
     });
     this.siteBuildTask.exec('astro build');
-    this.siteBuildTask.exec(`node ${this.libdir}/check-links-main.js dist /`);
+    this.siteBuildTask.exec(
+      `node ${this.libdir}/check-links-main.js ${StarlightDocsProject.OUTPUT_DIRECTORY} ${this.basePath}/`
+    );
     this.devTask = this.addTask('dev', {
       description:
         'Serve the documentation site locally and reload it on every change',
@@ -224,11 +214,6 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
     this.addTask('preview', {
       description: 'Serve the built documentation site locally',
       exec: 'astro preview',
-    });
-    this.publishVersionTask = this.addTask('publish:version', {
-      description:
-        'Build the version of version.json and publish it into the gh-pages checkout given by OKFPM_PAGES_DIRECTORY',
-      exec: `node ${this.libdir}/publish-main.js ${posix.join(posix.relative(this.outdir, options.parent.outdir), 'version.json')} ${this.basePath}`,
     });
     options.parent.addTask('docs:dev', {
       description:
@@ -268,12 +253,7 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
     file.line();
     file.open('export default defineConfig({');
     file.line(`site: ${JSON.stringify(options.site)},`);
-    file.line(
-      `base: process.env.${StarlightDocsProject.BASE_VARIABLE} ?? '/',`
-    );
-    file.line(
-      `outDir: process.env.${StarlightDocsProject.OUT_DIR_VARIABLE} ?? './dist',`
-    );
+    file.line(`base: ${JSON.stringify(this.basePath)},`);
     file.open('integrations: [');
     file.open('starlight({');
     file.line(`title: ${JSON.stringify(options.title)},`);
@@ -283,9 +263,6 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
     );
     file.line(
       `editLink: { baseUrl: ${JSON.stringify(`${repository}/edit/main/${posix.relative(options.parent.outdir, this.outdir)}/`)} },`
-    );
-    file.line(
-      "components: { SocialIcons: './src/components/SocialIcons.astro' },"
     );
     file.line(`sidebar: ${JSON.stringify(sidebar)},`);
     file.close('}),');

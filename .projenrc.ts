@@ -4,6 +4,7 @@ import {
   ClaudePlugin,
   ClaudePluginValidation,
   CodeStyle,
+  DocsPublishing,
   EndToEndTests,
   IntegrationTests,
   OkfpmCliProject,
@@ -11,7 +12,6 @@ import {
   ReleaseVersion,
   StarlightDocsProject,
   UnifiedRelease,
-  VersionedDocsPublishing,
 } from './projenrc';
 
 const repository = 'https://github.com/antoniomperez/okfpm';
@@ -125,8 +125,9 @@ const docs = new StarlightDocsProject({
     { label: 'Concepts', directory: 'concepts' },
   ],
 });
-new VersionedDocsPublishing(root, {
+new DocsPublishing(root, {
   docs,
+  cli,
   release,
   nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
   pnpmVersion: CodeStyle.PNPM_VERSION,

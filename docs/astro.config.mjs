@@ -4,15 +4,13 @@ import starlight from '@astrojs/starlight';
 
 export default defineConfig({
   site: "https://antoniomperez.github.io",
-  base: process.env.OKFPM_DOCS_BASE ?? '/',
-  outDir: process.env.OKFPM_DOCS_OUT_DIR ?? './dist',
+  base: "/okfpm",
   integrations: [
     starlight({
       title: "okfpm",
       description: "okfpm is a package manager for Open Knowledge Format (OKF) bundles: validate, publish and install knowledge as OCI artifacts.",
       social: [{ icon: 'github', label: 'GitHub', href: "https://github.com/antoniomperez/okfpm" }],
       editLink: { baseUrl: "https://github.com/antoniomperez/okfpm/edit/main/docs/" },
-      components: { SocialIcons: './src/components/SocialIcons.astro' },
       sidebar: [{"label":"Getting started","items":[{"autogenerate":{"directory":"getting-started"}}]},{"label":"Guides","items":[{"autogenerate":{"directory":"guides"}}]},{"label":"Reference","items":[{"autogenerate":{"directory":"reference"}}]},{"label":"Concepts","items":[{"autogenerate":{"directory":"concepts"}}]}],
     }),
   ],
