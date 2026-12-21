@@ -1,0 +1,35 @@
+---
+title: okfpm
+description: A package manager for Open Knowledge Format (OKF) bundles. Validate, publish and install knowledge as OCI artifacts.
+template: splash
+hero:
+  tagline: A package manager for Open Knowledge Format bundles. Validate, publish and install knowledge as OCI artifacts, the way you already ship code.
+  actions:
+    - text: Get started
+      link: getting-started/install/
+      icon: right-arrow
+    - text: CLI reference
+      link: reference/cli/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+<CardGrid>
+  <Card title="Consume knowledge" icon="download">
+    Depend on bundles with semver ranges, install them into `.okf/` and keep them pinned in a lock
+    file, like any other dependency.
+  </Card>
+  <Card title="Write your own" icon="pencil">
+    Keep your repository's own OKF bundle next to its code, with rules that tell agents how to write
+    it.
+  </Card>
+  <Card title="Publish anywhere" icon="rocket">
+    Push bundles to any OCI registry: GitHub Container Registry, Docker Hub, Google Artifact
+    Registry, Amazon ECR, Azure Container Registry or your own.
+  </Card>
+  <Card title="Made for agents" icon="star">
+    Agents read the bundles through `AGENTS.md` and `CLAUDE.md`, and the Claude Code plugin keeps
+    installed bundles read-only.
+  </Card>
+</CardGrid>
