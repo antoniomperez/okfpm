@@ -85,9 +85,10 @@ export interface StarlightDocsProjectOptions {
  * The private workspace package of the documentation site, built with Astro Starlight.
  *
  * projen owns its configuration: `package.json`, `astro.config.mjs`, `src/content.config.ts` and
- * the tasks. The pages are written by hand in `src/content/docs/`, except the command reference,
- * which `docs:cli` generates from the `--help` output of the bundled CLI on every build with the
- * TypeScript in `tools/`. The site describes the latest release only: it has no versions.
+ * the tasks. The pages are written by hand in `src/content/docs/`, except two that every build
+ * generates with the TypeScript in `tools/`: the command reference, from the `--help` output of
+ * the bundled CLI, and the release notes, from the release tags of the repository. The site
+ * describes the latest release only: it has no versions.
  */
 export class StarlightDocsProject extends typescript.TypeScriptProject {
   /**
@@ -99,6 +100,11 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
    * Path of the generated command reference, relative to the content directory.
    */
   public static readonly CLI_REFERENCE = 'reference/cli.md';
+
+  /**
+   * Directory of the generated release notes, relative to the content directory.
+   */
+  public static readonly RELEASES_DIRECTORY = 'releases';
 
   /**
    * Directory of the built site, relative to the project.
@@ -119,6 +125,11 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
    * Task that serves the site locally while it is edited.
    */
   public readonly devTask: Task;
+
+  /**
+   * Task that generates the release notes page from the release tags.
+   */
+  public readonly releaseNotesTask: Task;
 
   /**
    * The origin the site is served from.
@@ -180,6 +191,7 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
       gitignore: [
         `/${StarlightDocsProject.OUTPUT_DIRECTORY}/`,
         '/.astro/',
+        `/${StarlightDocsProject.CONTENT_DIRECTORY}/${StarlightDocsProject.RELEASES_DIRECTORY}/`,
       ],
     });
     this.site = options.site;
@@ -197,6 +209,10 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
     this.cliReferenceTask = this.addTask('docs:cli', {
       description: `Generate ${StarlightDocsProject.CLI_REFERENCE} from the --help output of the bundled CLI`,
       exec: `node ${this.libdir}/cli-reference-main.js ${executable} ${posix.join(StarlightDocsProject.CONTENT_DIRECTORY, StarlightDocsProject.CLI_REFERENCE)}`,
+    });
+    this.releaseNotesTask = this.addTask('docs:releases', {
+      description: `Generate ${StarlightDocsProject.RELEASES_DIRECTORY}/index.md from the release tags of the repository`,
+      exec: `node ${this.libdir}/release-notes-main.js ${options.repository.replace(/\/+$/, '')} ${posix.join(StarlightDocsProject.CONTENT_DIRECTORY, StarlightDocsProject.RELEASES_DIRECTORY, 'index.md')}`,
     });
     this.siteBuildTask = this.addTask('site:build', {
       description:
@@ -221,6 +237,7 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
       exec: `pnpm --filter ${this.package.packageName} run ${this.devTask.name}`,
     });
     this.postCompileTask.spawn(this.cliReferenceTask);
+    this.postCompileTask.spawn(this.releaseNotesTask);
     this.postCompileTask.spawn(this.siteBuildTask);
 
     this.eslint?.addRules({

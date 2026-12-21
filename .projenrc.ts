@@ -123,6 +123,7 @@ const docs = new StarlightDocsProject({
     { label: 'Guides', directory: 'guides' },
     { label: 'Reference', directory: 'reference' },
     { label: 'Concepts', directory: 'concepts' },
+    { label: 'Releases', directory: 'releases' },
   ],
 });
 new DocsPublishing(root, {
