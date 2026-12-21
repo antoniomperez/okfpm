@@ -28,6 +28,8 @@ x-okfpm-repository: ghcr.io/acme/wiki
 okfpm push wiki --tag 1.4.0
 ```
 
+To publish only knowledge a person reviewed, add `--require-reviewed`: `push` then refuses a bundle with a concept that has no current verification by a `human:` actor. See [Review before publishing](../writing-bundles/#review-before-publishing).
+
 ## Inspect before or after
 
 | Command | What it does |
@@ -70,7 +72,7 @@ jobs:
         with:
           node-version: 22
       - run: npx okfpm validate wiki --strict
-      - run: npx okfpm push wiki "ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME#v}"
+      - run: npx okfpm push wiki "ghcr.io/${{ github.repository }}:${GITHUB_REF_NAME#v}" --require-reviewed
         env:
           OKFPM_REGISTRY_HOST: ghcr.io
           OKFPM_REGISTRY_USERNAME: ${{ github.actor }}

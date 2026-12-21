@@ -41,12 +41,14 @@ Check a bundle against the OKF structural rules.
 Usage: okfpm validate [options] [directory]
 
 Arguments:
-  directory   bundle root directory (default: ".")
+  directory           bundle root directory (default: ".")
 
 Options:
-  --strict    exit with an error when the bundle has problems
-  --json      print the report as JSON
-  -h, --help  display help for command
+  --strict            exit with an error when the bundle has problems
+  --require-reviewed  fail when a concept has no current verification by a
+                      human: actor
+  --json              print the report as JSON
+  -h, --help          display help for command
 ```
 
 ## `okfpm pack`
@@ -73,15 +75,17 @@ Pack a bundle and publish it to an OCI registry.
 Usage: okfpm push [options] [directory] [reference]
 
 Arguments:
-  directory        bundle root directory (default: ".")
-  reference        OCI reference such as ghcr.io/acme/runbooks:1.2.0 (default:
-                   "x-okfpm-repository" of index.md)
+  directory           bundle root directory (default: ".")
+  reference           OCI reference such as ghcr.io/acme/runbooks:1.2.0
+                      (default: "x-okfpm-repository" of index.md)
 
 Options:
-  -t, --tag <tag>  tag to publish under
-  --strict         fail when the bundle has validation problems
-  --plain-http     use plain HTTP instead of HTTPS
-  -h, --help       display help for command
+  -t, --tag <tag>     tag to publish under
+  --strict            fail when the bundle has validation problems
+  --require-reviewed  fail when a concept has no current verification by a
+                      human: actor
+  --plain-http        use plain HTTP instead of HTTPS
+  -h, --help          display help for command
 ```
 
 ## `okfpm pull`
