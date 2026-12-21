@@ -1,0 +1,135 @@
+---
+title: Install
+description: Install the okfpm command line interface with npm, pnpm, Yarn or Bun, or run it without installing it.
+sidebar:
+  order: 1
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+## Requirements
+
+okfpm is a single Node.js executable with no runtime dependencies. It needs Node.js 22.12 or later, whatever package manager installs it.
+
+## Installation
+
+Add okfpm to the development dependencies of a repository, so everyone who works on it, and its CI, uses the same version:
+
+<Tabs syncKey="package-manager">
+  <TabItem label="npm" icon="seti:npm">
+    ```sh
+    npm install --save-dev okfpm
+    ```
+  </TabItem>
+  <TabItem label="pnpm" icon="pnpm">
+    ```sh
+    pnpm add --save-dev okfpm
+    ```
+  </TabItem>
+  <TabItem label="Yarn" icon="seti:yarn">
+    ```sh
+    yarn add --dev okfpm
+    ```
+  </TabItem>
+  <TabItem label="Bun" icon="bun">
+    ```sh
+    bun add --dev okfpm
+    ```
+  </TabItem>
+</Tabs>
+
+## Run
+
+Run it through the package manager of the repository:
+
+<Tabs syncKey="package-manager">
+  <TabItem label="npm" icon="seti:npm">
+    ```sh
+    npx okfpm init
+    ```
+  </TabItem>
+  <TabItem label="pnpm" icon="pnpm">
+    ```sh
+    pnpm okfpm init
+    ```
+  </TabItem>
+  <TabItem label="Yarn" icon="seti:yarn">
+    ```sh
+    yarn okfpm init
+    ```
+  </TabItem>
+  <TabItem label="Bun" icon="bun">
+    ```sh
+    bunx okfpm init
+    ```
+  </TabItem>
+</Tabs>
+
+The rest of this documentation writes `okfpm <command>`: prefix it the same way.
+
+## Global installation
+
+To have `okfpm` on the `PATH` of every terminal, install it globally:
+
+<Tabs syncKey="package-manager">
+  <TabItem label="npm" icon="seti:npm">
+    ```sh
+    npm install --global okfpm
+    ```
+  </TabItem>
+  <TabItem label="pnpm" icon="pnpm">
+    ```sh
+    pnpm add --global okfpm
+    ```
+  </TabItem>
+  <TabItem label="Yarn" icon="seti:yarn">
+    ```sh
+    yarn global add okfpm
+    ```
+  </TabItem>
+  <TabItem label="Bun" icon="bun">
+    ```sh
+    bun add --global okfpm
+    ```
+  </TabItem>
+</Tabs>
+
+## Without installation
+
+To run okfpm once, without adding it anywhere:
+
+<Tabs syncKey="package-manager">
+  <TabItem label="npm" icon="seti:npm">
+    ```sh
+    npx okfpm --help
+    ```
+  </TabItem>
+  <TabItem label="pnpm" icon="pnpm">
+    ```sh
+    pnpm dlx okfpm --help
+    ```
+  </TabItem>
+  <TabItem label="Yarn" icon="seti:yarn">
+    ```sh
+    yarn dlx okfpm --help
+    ```
+  </TabItem>
+  <TabItem label="Bun" icon="bun">
+    ```sh
+    bunx okfpm --help
+    ```
+  </TabItem>
+</Tabs>
+
+:::tip
+In Claude Code, the [okfpm plugin](../../guides/claude-code/) ships its own okfpm, so you can skip this page.
+:::
+
+## Registry credentials
+
+okfpm talks to OCI registries directly and reads the same credentials as Docker, so a registry you can `docker login` to works with okfpm too. See [Publishing to a registry](../../guides/publishing/#credentials) for CI.
+
+## Next steps
+
+- [Consume your first bundle](../consume-a-bundle/) in a repository.
+- [Write your own bundle](../write-a-bundle/) and keep it next to your code.
