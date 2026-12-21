@@ -1,12 +1,33 @@
 import { posix } from 'node:path';
 import { Bundle } from './bundle.js';
 import { FrontmatterParser } from './frontmatter.js';
-import { ValidationIssue, ValidationReport } from './validation-report.js';
+import { TrustTier } from './trust-tier.js';
+import {
+  ConceptTrust,
+  ValidationIssue,
+  ValidationReport,
+} from './validation-report.js';
+
+/**
+ * Options of {@link BundleValidator.validate}.
+ */
+export interface ValidationOptions {
+  /**
+   * Report every concept that is not human-reviewed, under the rule
+   * {@link BundleValidator.UNREVIEWED_RULE}.
+   */
+  readonly requireReviewed?: boolean;
+}
 
 /**
  * Checks a bundle against the structural rules of the OKF specification that are cheap to verify.
  */
 export class BundleValidator {
+  /**
+   * The rule of a concept that is not human-reviewed, checked only on request.
+   */
+  public static readonly UNREVIEWED_RULE = 'unreviewed-concept';
+
   private static readonly LINK_PATTERN =
     /\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g;
   private static readonly RESERVED_FILES = new Set([
@@ -16,18 +37,25 @@ export class BundleValidator {
 
   /**
    * @param parser the frontmatter parser
+   * @param trust derives the trust tier of a concept
    */
   public constructor(
-    private readonly parser: FrontmatterParser = new FrontmatterParser()
+    private readonly parser: FrontmatterParser = new FrontmatterParser(),
+    private readonly trust: TrustTier = new TrustTier()
   ) {}
 
   /**
    * Validates a bundle.
    *
    * @param bundle the bundle to validate
+   * @param options what to check besides the structural rules
    */
-  public validate(bundle: Bundle): ValidationReport {
+  public validate(
+    bundle: Bundle,
+    options: ValidationOptions = {}
+  ): ValidationReport {
     const issues: ValidationIssue[] = [];
+    const trust: ConceptTrust[] = [];
     let conceptCount = 0;
     for (const path of bundle.markdownPaths) {
       const markdown = bundle.text(path) ?? '';
@@ -73,6 +101,19 @@ export class BundleValidator {
           });
         } else {
           conceptCount++;
+          const tier = this.trust.of(
+            frontmatter.kind === 'present' ? frontmatter.data : {}
+          );
+          trust.push({ path, tier });
+          if (options.requireReviewed) {
+            if (tier !== TrustTier.HUMAN_REVIEWED) {
+              issues.push({
+                path,
+                rule: BundleValidator.UNREVIEWED_RULE,
+                message: `the concept is ${tier}: it needs a "verified" event by a "human:" actor at or after "generated.at"`,
+              });
+            }
+          }
         }
       }
       issues.push(...this.checkLinks(bundle, path, this.parser.body(markdown)));
@@ -84,7 +125,7 @@ export class BundleValidator {
         message: 'the bundle has no concepts (Markdown files with a "type")',
       });
     }
-    return new ValidationReport(issues, conceptCount);
+    return new ValidationReport(issues, conceptCount, trust);
   }
 
   private checkRootIndex(

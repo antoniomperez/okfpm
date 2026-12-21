@@ -1,6 +1,7 @@
 import { Command } from 'commander';
 import { BundleReader } from '../../bundle/bundle-reader.js';
 import { BundleValidator } from '../../bundle/bundle-validator.js';
+import { ConceptTrust } from '../../bundle/validation-report.js';
 import { OkfpmError } from '../../errors/okfpm-error.js';
 import { JsonReport } from '../json-report.js';
 import { OkfpmCommand } from '../okfpm-command.js';
@@ -14,6 +15,11 @@ export interface ValidateOptions {
    * Exit with an error when the bundle has problems.
    */
   readonly strict?: boolean;
+
+  /**
+   * Fail when a concept is not human-reviewed.
+   */
+  readonly requireReviewed?: boolean;
 
   /**
    * Print the report as JSON.
@@ -56,6 +62,10 @@ export class ValidateCommand extends OkfpmCommand<ValidateOptions> {
     command
       .argument('[directory]', 'bundle root directory', '.')
       .option('--strict', 'exit with an error when the bundle has problems')
+      .option(
+        '--require-reviewed',
+        'fail when a concept has no current verification by a human: actor'
+      )
       .option('--json', 'print the report as JSON');
   }
 
@@ -67,14 +77,17 @@ export class ValidateCommand extends OkfpmCommand<ValidateOptions> {
     options: ValidateOptions
   ): Promise<void> {
     const report = this.validator.validate(
-      await this.reader.read(args[0] ?? '.')
+      await this.reader.read(args[0] ?? '.'),
+      { requireReviewed: options.requireReviewed }
     );
+    const failures = report.failures(options.strict ?? false);
     if (options.json) {
       this.output.json(
         JsonReport.document({
           valid: report.isValid,
           concepts: report.conceptCount,
           issues: report.issues,
+          trust: report.trust,
         })
       );
     } else if (report.isValid) {
@@ -82,18 +95,34 @@ export class ValidateCommand extends OkfpmCommand<ValidateOptions> {
         `The bundle is valid: ${report.conceptCount} concept(s).`
       );
     } else {
-      for (const line of report.format()) {
-        if (options.strict) {
+      for (const issue of report.issues) {
+        const [line] = report.format([issue]);
+        if (failures.includes(issue)) {
           this.output.error(line);
         } else {
           this.output.warn(line);
         }
       }
     }
-    if (options.strict && !report.isValid) {
+    if (!options.json && !options.requireReviewed) {
+      this.reportUnreviewed(report.unreviewed);
+    }
+    if (failures.length > 0) {
       throw new OkfpmError(
-        `The bundle has ${report.issues.length} validation problem(s).`
+        `The bundle has ${failures.length} validation problem(s).`
       );
+    }
+  }
+
+  private reportUnreviewed(unreviewed: readonly ConceptTrust[]): void {
+    if (unreviewed.length === 0) {
+      return;
+    }
+    this.output.info(
+      `${unreviewed.length} concept(s) have no current verification by a "human:" actor, so --require-reviewed refuses the bundle:`
+    );
+    for (const concept of unreviewed) {
+      this.output.info(`  ${concept.path}: ${concept.tier}`);
     }
   }
 }

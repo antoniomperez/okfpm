@@ -67,7 +67,9 @@ export class PackCommand extends OkfpmCommand<PackOptions> {
     options: PackOptions
   ): Promise<void> {
     const directory = args[0] ?? '.';
-    const packed = await this.source.pack(directory, options.strict ?? false);
+    const packed = await this.source.pack(directory, {
+      strict: options.strict,
+    });
     const target = options.output ?? `${basename(resolve(directory))}.okf.tgz`;
     await writeFile(target, packed.archive);
     this.output.info(

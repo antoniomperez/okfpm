@@ -9,6 +9,7 @@ export * from './bundle/bundle-reader.js';
 export * from './bundle/bundle-validator.js';
 export * from './bundle/bundle-writer.js';
 export * from './bundle/frontmatter.js';
+export * from './bundle/trust-tier.js';
 export * from './bundle/validation-report.js';
 export * from './errors/okfpm-error.js';
 export * from './oci/credentials.js';
