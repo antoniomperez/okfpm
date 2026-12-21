@@ -7,6 +7,7 @@
     "default": "projen default",
     "dev": "projen dev",
     "docs:cli": "projen docs:cli",
+    "docs:releases": "projen docs:releases",
     "eslint": "projen eslint",
     "package": "projen package",
     "post-compile": "projen post-compile",

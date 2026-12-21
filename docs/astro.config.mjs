@@ -11,7 +11,7 @@ export default defineConfig({
       description: "okfpm is a package manager for Open Knowledge Format (OKF) bundles: validate, publish and install knowledge as OCI artifacts.",
       social: [{ icon: 'github', label: 'GitHub', href: "https://github.com/antoniomperez/okfpm" }],
       editLink: { baseUrl: "https://github.com/antoniomperez/okfpm/edit/main/docs/" },
-      sidebar: [{"label":"Getting started","items":[{"autogenerate":{"directory":"getting-started"}}]},{"label":"Guides","items":[{"autogenerate":{"directory":"guides"}}]},{"label":"Reference","items":[{"autogenerate":{"directory":"reference"}}]},{"label":"Concepts","items":[{"autogenerate":{"directory":"concepts"}}]}],
+      sidebar: [{"label":"Getting started","items":[{"autogenerate":{"directory":"getting-started"}}]},{"label":"Guides","items":[{"autogenerate":{"directory":"guides"}}]},{"label":"Reference","items":[{"autogenerate":{"directory":"reference"}}]},{"label":"Concepts","items":[{"autogenerate":{"directory":"concepts"}}]},{"label":"Releases","items":[{"autogenerate":{"directory":"releases"}}]}],
     }),
   ],
 });

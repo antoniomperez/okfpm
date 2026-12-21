@@ -65,6 +65,15 @@
         }
       ]
     },
+    "docs:releases": {
+      "name": "docs:releases",
+      "description": "Generate releases/index.md from the release tags of the repository",
+      "steps": [
+        {
+          "exec": "node lib/release-notes-main.js https://github.com/antoniomperez/okfpm src/content/docs/releases/index.md"
+        }
+      ]
+    },
     "eslint": {
       "name": "eslint",
       "description": "Runs eslint against the codebase",
@@ -117,6 +126,9 @@
       "steps": [
         {
           "spawn": "docs:cli"
+        },
+        {
+          "spawn": "docs:releases"
         },
         {
           "spawn": "site:build"
