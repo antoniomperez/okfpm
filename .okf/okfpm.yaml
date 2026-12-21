@@ -1,3 +1,5 @@
 bundles: {}
+authored:
+  - knowledge
 agentsFiles:
   - AGENTS.md
