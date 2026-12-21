@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { MonorepoFixture } from './monorepo-fixture';
-import { CodeStyle } from '../../projenrc';
+import { CodeStyle, UnifiedRelease } from '../../projenrc';
 
 describe('okfpm monorepo synthesis', () => {
   let monorepo: MonorepoFixture;
@@ -312,6 +312,32 @@ describe('okfpm monorepo synthesis', () => {
         'npm publish "packages/cli/dist/js/okfpm-$VERSION.tgz" --provenance --access public'
       );
       expect(tasks['release:shrinkwrap'].steps[0].cwd).toBe('plugins/okfpm');
+    });
+
+    it('bumps only release candidates of the configured major version', () => {
+      const bump = monorepo.file('.projen/tasks.json').tasks.bump;
+      expect(bump.env).toMatchObject({ MAJOR: '1', PRERELEASE: 'rc' });
+    });
+
+    it('publishes a pre-release to the next dist-tag and a stable version to latest', () => {
+      const tasks = monorepo.file('.projen/tasks.json').tasks;
+      const step = tasks['release:publish'].steps[0].exec as string;
+      expect(step).toContain(
+        `case "$VERSION" in *-*) DIST_TAG=${UnifiedRelease.PRERELEASE_DIST_TAG} ;; *) DIST_TAG=latest ;; esac`
+      );
+      expect(step).toContain('--tag "$DIST_TAG"');
+    });
+
+    it('marks the GitHub release of a pre-release as a pre-release', () => {
+      const steps = parse(monorepo.file('.github/workflows/release.yml')).jobs
+        .release.steps;
+      const release = steps.find(
+        (step: { name: string }) => step.name === 'Create GitHub release'
+      );
+      expect(release.run).toContain(
+        'case "$TAG" in *-*) PRERELEASE=--prerelease ;; *) PRERELEASE= ;; esac'
+      );
+      expect(release.run).toContain('--verify-tag $PRERELEASE');
     });
   });
 
