@@ -2,11 +2,58 @@
 
 ## 2026-12-21
 
-* **Update**: [okfpm validate](reference/cli/validate.md) and [JSON output](reference/json-output.md) describe the list of concepts that are not human-reviewed and the `trust` field, from `okfpm validate --help` and the JSON output reference of the okfpm documentation.
-* **Update**: Every source points to the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
-* **Update**: Added `--require-reviewed` to [okfpm validate](reference/cli/validate.md) and [okfpm push](reference/cli/push.md), from their `--help`.
-* **Update**: Described reviews and `--require-reviewed` in [Write bundles](guides/write-bundles.md) and [Publish bundles](guides/publish-bundles.md), from the Writing bundles and Publishing to a registry guides of the okfpm documentation.
-
+* **Verification**: human:antonio-marquez reviewed and confirmed [Claude Code plugin](guides/claude-code.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Consume bundles](guides/consume-bundles.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Install okfpm](guides/install.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Publish bundles](guides/publish-bundles.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Write bundles](guides/write-bundles.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Artifact format](reference/artifact-format.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Environment variables](reference/environment.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [JSON output](reference/json-output.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [Project files](reference/project-files.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm add](reference/cli/add.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm init](reference/cli/init.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm inspect](reference/cli/inspect.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm install](reference/cli/install.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm list](reference/cli/list.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm outdated](reference/cli/outdated.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm pack](reference/cli/pack.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm pull](reference/cli/pull.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm push](reference/cli/push.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm remove](reference/cli/remove.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm update](reference/cli/update.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm validate](reference/cli/validate.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [okfpm verify](reference/cli/verify.md).
+* **Verification**: human:antonio-marquez reviewed and confirmed [OKF bundles](concepts/okf-bundles.md).
+* **Update**: [okfpm validate](reference/cli/validate.md) lists the concepts that are not human-reviewed, from `okfpm validate --help`.
+* **Update**: [JSON output](reference/json-output.md) describes the `trust` field of `validate --json`, from the JSON output reference of the okfpm documentation.
+* **Update**: [Claude Code plugin](guides/claude-code.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Consume bundles](guides/consume-bundles.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Install okfpm](guides/install.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Publish bundles](guides/publish-bundles.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Write bundles](guides/write-bundles.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Artifact format](reference/artifact-format.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Environment variables](reference/environment.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [JSON output](reference/json-output.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [Project files](reference/project-files.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm add](reference/cli/add.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm init](reference/cli/init.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm inspect](reference/cli/inspect.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm install](reference/cli/install.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm list](reference/cli/list.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm outdated](reference/cli/outdated.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm pack](reference/cli/pack.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm pull](reference/cli/pull.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm push](reference/cli/push.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm remove](reference/cli/remove.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm update](reference/cli/update.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm validate](reference/cli/validate.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm verify](reference/cli/verify.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [OKF bundles](concepts/okf-bundles.md) cites the unversioned documentation at `https://antoniomperez.github.io/okfpm/`.
+* **Update**: [okfpm validate](reference/cli/validate.md) describes `--require-reviewed`, from `okfpm validate --help`.
+* **Update**: [okfpm push](reference/cli/push.md) describes `--require-reviewed`, from `okfpm push --help`.
+* **Update**: [Write bundles](guides/write-bundles.md) describes reviews and `--require-reviewed`, from the Writing bundles guide of the okfpm documentation.
+* **Update**: [Publish bundles](guides/publish-bundles.md) describes `--require-reviewed`, from the Publishing to a registry guide of the okfpm documentation.
 * **Creation**: Added [Claude Code plugin](guides/claude-code.md), a Guide, from the "Claude Code plugin" page of the okfpm documentation.
 * **Creation**: Added [Consume bundles](guides/consume-bundles.md), a Guide, from the "Consuming bundles" page of the okfpm documentation.
 * **Creation**: Added [Install okfpm](guides/install.md), a Guide, from the "Install" page of the okfpm documentation.
