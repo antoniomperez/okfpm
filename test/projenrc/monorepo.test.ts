@@ -333,6 +333,10 @@ describe('okfpm monorepo synthesis', () => {
       const step = tasks['release:shrinkwrap'].steps[0].exec as string;
       expect(step.startsWith('for attempt in $(seq 1 40); do')).toBe(true);
       expect(step).toContain('sleep 15');
+      expect(step).toContain(
+        '{ [ ! -f package-lock.json ] || mv -f package-lock.json npm-shrinkwrap.json; }'
+      );
+      expect(step).not.toContain('npm shrinkwrap');
       expect(
         UnifiedRelease.NPM_WAIT_ATTEMPTS *
           UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS

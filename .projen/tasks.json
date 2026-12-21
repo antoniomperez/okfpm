@@ -291,7 +291,7 @@
       "description": "Lock the npm dependencies of every Claude Code plugin",
       "steps": [
         {
-          "exec": "for attempt in $(seq 1 40); do npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm shrinkwrap && exit 0; echo \"npm has not served the new version yet, retrying in 15s\"; sleep 15; done; exit 1",
+          "exec": "for attempt in $(seq 1 40); do npm install --package-lock-only --ignore-scripts --no-audit --no-fund && { [ ! -f package-lock.json ] || mv -f package-lock.json npm-shrinkwrap.json; } && exit 0; echo \"npm has not served the new version yet, retrying in 15s\"; sleep 15; done; exit 1",
           "name": "Shrinkwrap okfpm",
           "cwd": "plugins/okfpm"
         }

@@ -279,7 +279,7 @@ export class UnifiedRelease extends Component {
     });
     for (const plugin of plugins.filter((candidate) => candidate.packageJson)) {
       task.exec(
-        `${UnifiedRelease.NPM_WAIT_LOOP} npm install --package-lock-only --ignore-scripts --no-audit --no-fund && npm shrinkwrap && exit 0; echo "npm has not served the new version yet, retrying in ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}s"; sleep ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}; done; exit 1`,
+        `${UnifiedRelease.NPM_WAIT_LOOP} npm install --package-lock-only --ignore-scripts --no-audit --no-fund && { [ ! -f package-lock.json ] || mv -f package-lock.json npm-shrinkwrap.json; } && exit 0; echo "npm has not served the new version yet, retrying in ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}s"; sleep ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}; done; exit 1`,
         { name: `Shrinkwrap ${plugin.name}`, cwd: plugin.directory }
       );
     }
