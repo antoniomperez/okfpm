@@ -113,7 +113,12 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     concurrency: docs-pages
     env:
       CI: "true"
@@ -125,11 +130,6 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ needs.release.outputs.tag }}
-      - name: Set git identity
-        id: set_git_identity
-        run: |-
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Setup pnpm
         id: setup_pnpm
         uses: pnpm/action-setup@v6.1.1
@@ -143,31 +143,22 @@ jobs:
       - name: Install dependencies
         id: install_dependencies
         run: pnpm install --frozen-lockfile
-      - name: Check out gh-pages
-        id: check_out_gh-pages
-        run: |-
-          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
-            git fetch origin gh-pages
-            git worktree add .gh-pages gh-pages
-          else
-            git worktree add --orphan -b gh-pages .gh-pages
-          fi
-      - name: Build the documentation tools
-        id: build_the_documentation_tools
+      - name: Bundle the CLI
+        id: bundle_the_cli
+        run: pnpm exec projen bundle
+        working-directory: packages/cli
+      - name: Build the documentation
+        id: build_the_documentation
         run: pnpm exec projen compile
         working-directory: docs
-      - name: Build and place the documentation
-        id: build_and_place_the_documentation
-        env:
-          OKFPM_PAGES_DIRECTORY: ${{ github.workspace }}/.gh-pages
-        run: pnpm exec projen publish:version
-        working-directory: docs
-      - name: Push gh-pages
-        id: push_gh-pages
-        env:
-          TAG: ${{ needs.release.outputs.tag }}
-        run: |-
-          git -C .gh-pages add --all
-          if git -C .gh-pages diff --cached --quiet; then echo "The documentation of $TAG is already published"; exit 0; fi
-          git -C .gh-pages commit --message "docs: publish $TAG"
-          git -C .gh-pages push origin gh-pages
+      - name: Configure GitHub Pages
+        id: configure_github_pages
+        uses: actions/configure-pages@v6.0.0
+      - name: Upload the site
+        id: upload_the_site
+        uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: docs/dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

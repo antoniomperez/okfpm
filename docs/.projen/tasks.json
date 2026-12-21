@@ -136,15 +136,6 @@
         }
       ]
     },
-    "publish:version": {
-      "name": "publish:version",
-      "description": "Build the version of version.json and publish it into the gh-pages checkout given by OKFPM_PAGES_DIRECTORY",
-      "steps": [
-        {
-          "exec": "node lib/publish-main.js ../version.json /okfpm"
-        }
-      ]
-    },
     "site:build": {
       "name": "site:build",
       "description": "Build the documentation site with Astro and check that every internal link resolves",
@@ -153,7 +144,7 @@
           "exec": "astro build"
         },
         {
-          "exec": "node lib/check-links-main.js dist /"
+          "exec": "node lib/check-links-main.js dist /okfpm/"
         }
       ]
     },
