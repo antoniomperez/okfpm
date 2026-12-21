@@ -8,7 +8,7 @@ okfpm init
 okfpm add ghcr.io/acme/runbooks:^1.2
 ```
 
-Read the documentation at <https://antoniomperez.github.io/okfpm/latest/>.
+Read the documentation at <https://antoniomperez.github.io/okfpm/>.
 
 ## What is in this repository
 

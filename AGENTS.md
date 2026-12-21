@@ -14,7 +14,8 @@ The repository is a projen pnpm monorepo that holds:
 | `packages/claude-code-hooks/` | Private package with the Claude Code hooks of the plugin, bundled into `plugins/okfpm/hooks/okfpm-hooks.mjs` | not published to npm; ships inside the plugin |
 | `plugins/okfpm/` | Claude Code plugin that helps consume and publish bundles | Claude Code plugin `okfpm` |
 | `.claude-plugin/marketplace.json` | Claude Code marketplace that lists the plugins | marketplace `okfpm` |
-| `docs/` | Private package with the documentation site, built with Astro Starlight | GitHub Pages, one directory per minor version |
+| `docs/` | Private package with the documentation site, built with Astro Starlight | GitHub Pages, the latest release |
+| `knowledge/` | OKF bundle about okfpm, a portable summary of the documentation for agents | `ghcr.io/antoniomperez/okfpm-knowledge`, one tag per release |
 | `projenrc/` | Custom projen components that generate all of the above | not published |
 | `test/projenrc/` | Synthesis tests of the projen components | not published |
 
@@ -106,12 +107,20 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 ## The documentation site (`docs/`)
 
 - Astro Starlight, configured by the `StarlightDocsProject` component: projen generates `package.json`, `astro.config.mjs`, `src/content.config.ts` and the tasks. Astro needs Node.js `>=22.23.4`, higher than the CLI.
-- Pages are Markdown written by hand in `docs/src/content/docs/`, one directory per sidebar group (`getting-started`, `guides`, `reference`, `concepts`), ordered with `sidebar.order`. `public/favicon.svg` and `src/components/SocialIcons.astro`, the version selector, are written by hand too.
+- Pages are Markdown written by hand in `docs/src/content/docs/`, one directory per sidebar group (`getting-started`, `guides`, `reference`, `concepts`), ordered with `sidebar.order`. `public/favicon.svg` is written by hand too.
 - Show a command that depends on the package manager in an `.mdx` page with Starlight's `Tabs`, one `TabItem` per manager in this order: npm (`seti:npm`), pnpm (`pnpm`), Yarn (`seti:yarn`), Bun (`bun`), always with `syncKey="package-manager"`, so one choice switches every group of the site.
 - `reference/cli.md` is generated from `okfpm --help` on every build: never edit it; change the description or options of the command instead.
-- Link between pages with relative links (`../../guides/publishing/`), never absolute ones: every version is served under its own base path. The build checks that every internal link of the built site resolves.
-- The TypeScript in `docs/tools/` generates the command reference, checks links and publishes a version; its tests are in `docs/test/`.
-- Document a change to the CLI in the same pull request: the documentation of a version is built from its tag.
+- `releases/index.md` is generated on every build from the `v*` tags of the repository, with a link to the changelog of each GitHub release, and is not committed.
+- The site has no versions: it always describes the latest release, and the release notes page leads to the changelogs.
+- Link between pages with relative links (`../../guides/publishing/`), never absolute ones: the site is served under the `/okfpm/` base path. The build checks that every internal link of the built site resolves.
+- The TypeScript in `docs/tools/` generates the command reference and the release notes and checks the links; its tests are in `docs/test/`.
+- Document a change to the CLI in the same pull request: the site of a release is built from its tag.
+
+## The knowledge bundle (`knowledge/`)
+
+- An OKF v0.3 bundle written by hand that summarizes the documentation for agents: guides, one reference concept per command in `reference/cli/`, the project files, the JSON output, the environment variables, the artifact format and OKF itself. It is declared under `authored` in `.okf/okfpm.yaml`, so the writing rules of the okfpm block below apply to it.
+- Keep it in step with `docs/` by hand: a change to the documentation or to a command updates the matching concept, its `generated`, and a new entry of `log.md`, in the same pull request.
+- Every build runs `okfpm validate knowledge --strict` with the bundled CLI (`npx projen knowledge:validate`), and every release publishes it with the released CLI under the release version (the `KnowledgeBundle` component), with `--require-reviewed`: a release with a concept that no person has reviewed publishes no bundle. Only a person records a review (`verified` with their `human:<id>`); a change in meaning needs a new one.
 
 ## Tests
 
@@ -126,7 +135,7 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 - One version for everything: the CLI, the plugin and the marketplace `metadata.version` share the version in `version.json`.
 - Only the release workflow writes `version.json`. Never edit it or any version field by hand; synthesis copies it into every manifest.
 - Releases run from `.github/workflows/release.yml` (the `UnifiedRelease` component): bump from the commits, publish to npm with provenance, pin the CLI in the plugin's `npm-shrinkwrap.json`, commit and tag `main`, create the GitHub release.
-- Then its `docs` job (the `VersionedDocsPublishing` component) builds the documentation of the new tag into `<major>.<minor>/` of the `gh-pages` branch, and into `latest/` when it is the newest version, and updates `versions.json`. The `docs` workflow does the same for any tag on demand. GitHub Pages serves `gh-pages` (Settings → Pages → Deploy from a branch).
+- Then its `docs` job (the `DocsPublishing` component) builds the documentation of the new tag and deploys it to GitHub Pages with the Pages actions, replacing the previous one. The `docs` workflow deploys any tag or branch on demand. GitHub Pages must be set to deploy from GitHub Actions (Settings → Pages → Source).
 - The version bump and the changelog come from the commit messages, so commit types matter.
 
 ## Commits and pull requests
@@ -145,16 +154,19 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 
 This project keeps Open Knowledge Format (OKF) v0.3 bundles, managed with okfpm. Start from `.okf/index.md`, which lists every bundle of the project, then follow the `index.md` of each bundle. A Markdown file with a non-empty `type` in its frontmatter is a concept.
 
-### Installed bundles
+### Bundles written in this project
 
-The bundles under `.okf/<bundle>/` are installed by okfpm from a registry.
+`knowledge/` is an OKF bundle written in this project, which is its source of truth: edit it directly. The root `index.md` of each bundle describes its sections and the concept types they use.
 
-- Answer from the bundles. When they do not cover a question, say so, and label anything else as general knowledge.
-- For every concept you rely on, report its trust tier, its `status` and its freshness. The tier counts only `verified` events at or after `generated.at`: none is `unverified`, events from non-`human:` actors only is `machine-confirmed`, an event from a `human:` actor is `human-reviewed`. An absent `status` means stable. A concept is stale once `stale_after` has passed: check it again, it is not false.
-- Never present a `deprecated` concept as current: follow `superseded_by` to its replacement. Say when a concept is a `draft`.
-- When concepts disagree, prefer the current one, then the higher trust tier, then the one that is not stale, then the later `generated.at`, and tell the user which one you chose.
-- Cite the `sources` entry (its `title` and `resource`) behind every footnote you rely on.
-- When an Attested Computation defines a value, never write your own query for it: supply its parameters and run its executor exactly as the bundle gives it.
-- Installed bundles are read-only copies whose source of truth is the registry recorded in `.okf/okfpm.lock`. Never edit files under `.okf/<bundle>/`: changes belong in the repository that publishes the bundle.
-- Run `okfpm install` when bundles are missing, `okfpm verify` to check that they are unmodified and `okfpm outdated` to find newer versions.
+- Only write what a source supports. Never invent numbers, URLs, owners or policies: when a fact has no source, leave it out or ask the user. Content that is not settled gets `status: draft`.
+- Frontmatter: every concept has a non-empty `type` (reuse the types the bundle already uses), a one-sentence `description` and `tags` as a YAML list. Quote timestamps and values that look like numbers or booleans. Leave `status` out for settled content: absent means stable.
+- Provenance: list the origins in `sources`, each with `id`, `resource` and `title`, and cite claims with footnotes whose label is a `sources[].id`, never numbered footnotes such as `[^1]`.
+- Authorship: on every concept you create or change in meaning, set `generated: { by: "<tool>/<model>", at: "<UTC RFC 3339 time>" }`.
+- Never record a verification. Only a person verifies content, recording it themselves under their own id (`human:<id>`). Never write a `verified` entry and never infer an id from the machine, the login or the git configuration. Tell the user which content is unverified and that verifying it is theirs to do.
+- Keep what you do not own: unknown keys, the `verified` history and text written by people. A change in meaning needs a new verification: tell the user.
+- Links: standard Markdown links only. In the body, use paths relative to the file; in path fields (`resource`, `sources[].resource`, `superseded_by`), use a leading `/` from the bundle root. Link only to concepts that exist.
+- Files: lowercase names, never two paths that differ only by case. `index.md` and `log.md` are reserved: only the root `index.md` has frontmatter and `log.md` never has it. Index entries are `* [Title](path) - description`; log entries are `## YYYY-MM-DD` sections, newest first.
+- To retire a concept, keep its file and set `status: deprecated` and `superseded_by`.
+- Before creating more than 10 files at once, show the planned tree to the user.
+- After every change, run `okfpm validate --strict <directory>` and fix every error and warning. Publishing is optional: `okfpm push <directory> <registry>/<repository>:<version>` shares a bundle through a registry.
 <!-- okfpm:end -->
