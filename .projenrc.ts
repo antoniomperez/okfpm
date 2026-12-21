@@ -7,6 +7,7 @@ import {
   DocsPublishing,
   EndToEndTests,
   IntegrationTests,
+  KnowledgeBundle,
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
@@ -125,6 +126,13 @@ const docs = new StarlightDocsProject({
     { label: 'Concepts', directory: 'concepts' },
     { label: 'Releases', directory: 'releases' },
   ],
+});
+new KnowledgeBundle(root, {
+  cli,
+  cliExecutable: cli.cliBundle,
+  release,
+  registry: 'ghcr.io',
+  nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
 });
 new DocsPublishing(root, {
   docs,

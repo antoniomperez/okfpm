@@ -109,6 +109,35 @@ jobs:
           TAG: ${{ steps.check.outputs.tag }}
           GH_TOKEN: ${{ steps.generate_token.outputs.token }}
         run: gh release create "$TAG" --title "$TAG" --notes-file dist/changelog.md --verify-tag
+  knowledge:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    if: needs.release.outputs.published == 'true'
+    steps:
+      - name: Checkout
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ needs.release.outputs.tag }}
+      - name: Setup Node.js
+        id: setup_node_js
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "22"
+      - name: Publish knowledge/
+        id: publish_knowledge
+        env:
+          TAG: ${{ needs.release.outputs.tag }}
+          OKFPM_REGISTRY_HOST: ghcr.io
+          OKFPM_REGISTRY_USERNAME: ${{ github.actor }}
+          OKFPM_REGISTRY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+        run: |-
+          VERSION="${TAG#v}"
+          for attempt in 1 2 3 4 5 6 7 8 9 10; do npm view "okfpm@$VERSION" version >/dev/null 2>&1 && break; echo "npm has not served okfpm@$VERSION yet, retrying in 15s"; sleep 15; done
+          npx --yes "okfpm@$VERSION" push knowledge --tag "$VERSION" --strict --require-reviewed
   docs:
     needs: release
     runs-on: ubuntu-latest
