@@ -4,3 +4,7 @@
 ## Installed
 
 No bundles are installed yet: run "okfpm add <registry>/<repository>:<version>".
+
+## Written in this project
+
+* [okfpm knowledge](../knowledge/index.md) - How okfpm works: consume, write and publish Open Knowledge Format bundles, and every command, file and format of the okfpm CLI. (knowledge/)
