@@ -130,7 +130,7 @@ export class DocsPublishing extends Component {
         {
           name: 'Build the documentation',
           workingDirectory: docs,
-          run: 'pnpm exec projen compile',
+          run: 'pnpm exec projen compile && pnpm exec projen post-compile',
         },
         {
           name: 'Configure GitHub Pages',

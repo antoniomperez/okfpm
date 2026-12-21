@@ -187,7 +187,7 @@ jobs:
         working-directory: packages/cli
       - name: Build the documentation
         id: build_the_documentation
-        run: pnpm exec projen compile
+        run: pnpm exec projen compile && pnpm exec projen post-compile
         working-directory: docs
       - name: Configure GitHub Pages
         id: configure_github_pages
