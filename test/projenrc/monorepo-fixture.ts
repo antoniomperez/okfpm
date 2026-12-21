@@ -13,7 +13,9 @@ import {
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
+  StarlightDocsProject,
   UnifiedRelease,
+  VersionedDocsPublishing,
 } from '../../projenrc';
 
 /**
@@ -33,7 +35,10 @@ export class MonorepoFixture {
       const releaseVersion = new ReleaseVersion(version);
       const repository = 'https://github.com/example/okfpm';
       const owner = { name: 'example' };
-      const root = new OkfpmRootProject({ repository });
+      const root = new OkfpmRootProject({
+        repository,
+        workspacePackages: ['packages/*', 'docs'],
+      });
       const cli = new OkfpmCliProject({
         parent: root,
         version: releaseVersion,
@@ -55,7 +60,7 @@ export class MonorepoFixture {
         allowCrossMarketplaceDependenciesOn: ['open-knowledge-format'],
       });
       marketplace.addPlugin(plugin);
-      new UnifiedRelease(root, {
+      const release = new UnifiedRelease(root, {
         packages: [cli],
         plugins: [plugin],
         credentials: root.credentials,
@@ -100,6 +105,24 @@ export class MonorepoFixture {
         taskName: 'plugin:link',
         buildCommand: `pnpm --filter okfpm run ${e2e.prepareTask.name}`,
         tarball: `packages/cli/dist/js/okfpm-${version}.tgz`,
+      });
+      const docs = new StarlightDocsProject({
+        parent: root,
+        cli,
+        cliExecutable: cli.cliBundle,
+        title: 'okfpm',
+        description: 'Docs',
+        site: 'https://example.github.io',
+        basePath: '/okfpm',
+        repository,
+        minNodeVersion: CodeStyle.DOCS_MIN_NODE_VERSION,
+        sidebar: [{ label: 'Guides', directory: 'guides' }],
+      });
+      new VersionedDocsPublishing(root, {
+        docs,
+        release,
+        nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+        pnpmVersion: CodeStyle.PNPM_VERSION,
       });
       return new MonorepoFixture(Testing.synth(root, { parseJson: true }));
     } finally {
