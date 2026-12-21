@@ -1,4 +1,4 @@
-import { mkdtempSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Testing } from 'projen';
@@ -11,7 +11,7 @@ import {
   DocsPublishing,
   EndToEndTests,
   IntegrationTests,
-  KnowledgeBundle,
+  KnowledgeBundles,
   OkfpmCliProject,
   OkfpmRootProject,
   ReleaseVersion,
@@ -33,6 +33,7 @@ export class MonorepoFixture {
     const outdir = mkdtempSync(join(tmpdir(), 'okfpm-projenrc-'));
     process.chdir(outdir);
     try {
+      MonorepoFixture.writeKnowledge(outdir);
       const releaseVersion = new ReleaseVersion(version);
       const repository = 'https://github.com/example/okfpm';
       const owner = { name: 'example' };
@@ -119,12 +120,13 @@ export class MonorepoFixture {
         minNodeVersion: CodeStyle.DOCS_MIN_NODE_VERSION,
         sidebar: [{ label: 'Guides', directory: 'guides' }],
       });
-      new KnowledgeBundle(root, {
+      new KnowledgeBundles(root, {
         cli,
         cliExecutable: cli.cliBundle,
         release,
         registry: 'ghcr.io',
         nodeVersion: CodeStyle.WORKFLOW_NODE_VERSION,
+        pnpmVersion: CodeStyle.PNPM_VERSION,
       });
       new DocsPublishing(root, {
         docs,
@@ -137,6 +139,20 @@ export class MonorepoFixture {
     } finally {
       process.chdir(previous);
     }
+  }
+
+  private static writeKnowledge(outdir: string): void {
+    const bundles: Record<string, string> = {
+      okfpm:
+        '---\nokf_version: "0.3"\ntitle: "okfpm knowledge"\nx-okfpm-repository: "ghcr.io/example/okfpm-knowledge"\n---\n# okfpm\n',
+      notes: '---\nokf_version: "0.3"\ntitle: "Notes"\n---\n# Notes\n',
+      '.drafts': '---\nx-okfpm-repository: "ghcr.io/example/drafts"\n---\n',
+    };
+    for (const [name, index] of Object.entries(bundles)) {
+      mkdirSync(join(outdir, 'knowledge', name), { recursive: true });
+      writeFileSync(join(outdir, 'knowledge', name, 'index.md'), index);
+    }
+    mkdirSync(join(outdir, 'knowledge', 'empty'), { recursive: true });
   }
 
   private constructor(public readonly files: Record<string, any>) {}

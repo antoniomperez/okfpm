@@ -370,22 +370,60 @@ describe('okfpm monorepo synthesis', () => {
     });
   });
 
-  describe('KnowledgeBundle component', () => {
-    it('validates the bundle strictly with the bundled CLI on every build', () => {
+  describe('KnowledgeBundles component', () => {
+    it('validates every bundle of knowledge/ strictly with the bundled CLI on every build', () => {
       const tasks = monorepo.file('.projen/tasks.json').tasks;
-      expect(tasks['knowledge:validate'].steps[0].exec).toBe(
-        'node packages/cli/assets/bin/okfpm.mjs validate knowledge --strict'
-      );
+      expect(tasks['knowledge:validate'].steps).toEqual([
+        {
+          exec: 'node packages/cli/assets/bin/okfpm.mjs validate knowledge/notes --strict',
+        },
+        {
+          exec: 'node packages/cli/assets/bin/okfpm.mjs validate knowledge/okfpm --strict',
+        },
+      ]);
     });
 
-    it('publishes the bundle with the released CLI after a release', () => {
+    it('fails a pull request with a concept that no person has reviewed', () => {
+      const tasks = monorepo.file('.projen/tasks.json').tasks;
+      expect(tasks['knowledge:review'].steps).toEqual([
+        {
+          exec: 'node packages/cli/assets/bin/okfpm.mjs validate knowledge/notes --strict --require-reviewed',
+        },
+        {
+          exec: 'node packages/cli/assets/bin/okfpm.mjs validate knowledge/okfpm --strict --require-reviewed',
+        },
+      ]);
+      expect(tasks['post-compile'].steps).not.toContainEqual({
+        spawn: 'knowledge:review',
+      });
+      const workflow = parse(monorepo.file('.github/workflows/knowledge.yml'));
+      expect(workflow.on.pull_request).toBeDefined();
+      expect(workflow.on.pull_request.paths).toBeUndefined();
+      const job = workflow.jobs.review;
+      expect(job.name).toBe('Every concept is reviewed');
+      expect(job.permissions).toEqual({ contents: 'read' });
+      expect(
+        job.steps.map((step: { run?: string }) => step.run).filter(Boolean)
+      ).toEqual([
+        'pnpm install --frozen-lockfile',
+        'pnpm exec projen bundle',
+        'pnpm exec projen knowledge:review',
+      ]);
+    });
+
+    it('publishes only the bundles that name their repository after a release', () => {
       const job = parse(monorepo.file('.github/workflows/release.yml')).jobs
         .knowledge;
       expect(job.needs).toBe('release');
       expect(job.if).toBe("needs.release.outputs.published == 'true'");
       expect(job.permissions).toEqual({ contents: 'read', packages: 'write' });
+      const names = job.steps.map((step: { name: string }) => step.name);
+      expect(names).toContain('Wait until npm serves okfpm');
+      expect(
+        names.filter((name: string) => name.startsWith('Publish'))
+      ).toEqual(['Publish knowledge/okfpm/']);
       const publish = job.steps.find(
-        (step: { name: string }) => step.name === 'Publish knowledge/'
+        (step: { name: string }) => step.name === 'Publish knowledge/okfpm/'
       );
       expect(publish.env).toMatchObject({
         TAG: '${{ needs.release.outputs.tag }}',
@@ -393,7 +431,7 @@ describe('okfpm monorepo synthesis', () => {
         OKFPM_REGISTRY_PASSWORD: '${{ secrets.GITHUB_TOKEN }}',
       });
       expect(publish.run).toContain(
-        'npx --yes "okfpm@$VERSION" push knowledge --tag "$VERSION" --strict --require-reviewed'
+        'npx --yes "okfpm@$VERSION" push knowledge/okfpm --tag "$VERSION" --strict --require-reviewed'
       );
     });
   });
