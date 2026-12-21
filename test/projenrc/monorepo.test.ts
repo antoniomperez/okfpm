@@ -322,6 +322,12 @@ describe('okfpm monorepo synthesis', () => {
       expect(tasks['release:shrinkwrap'].steps[0].cwd).toBe('plugins/okfpm');
     });
 
+    it('runs the publish and shrinkwrap tasks with bash, which their shell syntax needs', () => {
+      const tasks = monorepo.file('.projen/tasks.json').tasks;
+      expect(tasks['release:publish'].shell).toEqual(['bash', '-c']);
+      expect(tasks['release:shrinkwrap'].shell).toEqual(['bash', '-c']);
+    });
+
     it('bumps only release candidates of the configured major version', () => {
       const bump = monorepo.file('.projen/tasks.json').tasks.bump;
       expect(bump.env).toMatchObject({ MAJOR: '1', PRERELEASE: 'rc' });

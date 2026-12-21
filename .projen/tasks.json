@@ -280,6 +280,10 @@
           "exec": "if npm view \"okfpm@$VERSION\" version > /dev/null 2>&1; then echo \"okfpm@$VERSION is already published\"; else case \"$VERSION\" in *-*) DIST_TAG=next ;; *) DIST_TAG=latest ;; esac; npm publish \"packages/cli/dist/js/okfpm-$VERSION.tgz\" --provenance --access public --tag \"$DIST_TAG\"; fi",
           "name": "Publish okfpm"
         }
+      ],
+      "shell": [
+        "bash",
+        "-c"
       ]
     },
     "release:shrinkwrap": {
@@ -291,6 +295,10 @@
           "name": "Shrinkwrap okfpm",
           "cwd": "plugins/okfpm"
         }
+      ],
+      "shell": [
+        "bash",
+        "-c"
       ]
     },
     "release:sync-version": {

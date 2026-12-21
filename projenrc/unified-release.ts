@@ -1,5 +1,5 @@
 import { posix } from 'node:path';
-import { Component, ReleasableCommits, Task, Version } from 'projen';
+import { Component, ReleasableCommits, Task, TaskShell, Version } from 'projen';
 import {
   GithubCredentials,
   GithubWorkflow,
@@ -238,6 +238,7 @@ export class UnifiedRelease extends Component {
       description:
         'Publish every npm package of the release that is not published yet',
       env: { VERSION: `$(cat ${this.versionFilePath})` },
+      shell: TaskShell.bash(),
     });
     for (const pkg of packages) {
       const directory = posix.relative(this.root.outdir, pkg.outdir);
@@ -258,6 +259,7 @@ export class UnifiedRelease extends Component {
   private addShrinkwrapTask(plugins: ClaudePlugin[]): Task {
     const task = this.root.addTask('release:shrinkwrap', {
       description: 'Lock the npm dependencies of every Claude Code plugin',
+      shell: TaskShell.bash(),
     });
     for (const plugin of plugins.filter((candidate) => candidate.packageJson)) {
       task.exec(
