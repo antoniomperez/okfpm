@@ -197,6 +197,15 @@
         }
       ]
     },
+    "knowledge:review": {
+      "name": "knowledge:review",
+      "description": "Validate every OKF bundle of knowledge/ strictly and fail for every concept no person has reviewed",
+      "steps": [
+        {
+          "exec": "node packages/cli/assets/bin/okfpm.mjs validate knowledge/okfpm --strict --require-reviewed"
+        }
+      ]
+    },
     "knowledge:validate": {
       "name": "knowledge:validate",
       "description": "Validate every OKF bundle of knowledge/ strictly with the bundled CLI",

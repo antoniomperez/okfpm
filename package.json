@@ -15,6 +15,7 @@
     "docs:dev": "projen docs:dev",
     "eject": "projen eject",
     "eslint": "projen eslint",
+    "knowledge:review": "projen knowledge:review",
     "knowledge:validate": "projen knowledge:validate",
     "package": "projen package",
     "plugin:link": "projen plugin:link",
