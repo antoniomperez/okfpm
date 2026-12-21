@@ -140,7 +140,7 @@ export class KnowledgeBundles extends Component {
         env: { TAG: UnifiedRelease.TAG_EXPRESSION },
         run: [
           'VERSION="${TAG#v}"',
-          `for attempt in 1 2 3 4 5 6 7 8 9 10; do npm view "${cliPackage}@$VERSION" version >/dev/null 2>&1 && exit 0; echo "npm has not served ${cliPackage}@$VERSION yet, retrying in 15s"; sleep 15; done`,
+          `${UnifiedRelease.NPM_WAIT_LOOP} npm view "${cliPackage}@$VERSION" version >/dev/null 2>&1 && exit 0; echo "npm has not served ${cliPackage}@$VERSION yet, retrying in ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}s"; sleep ${UnifiedRelease.NPM_WAIT_INTERVAL_SECONDS}; done`,
           'exit 1',
         ].join('\n'),
       },
