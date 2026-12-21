@@ -8,6 +8,7 @@
     ".github/workflows/docs.yml",
     ".github/workflows/e2e.yml",
     ".github/workflows/integration.yml",
+    ".github/workflows/knowledge.yml",
     ".github/workflows/plugins.yml",
     ".github/workflows/pull-request-lint.yml",
     ".github/workflows/release.yml",

@@ -1,6 +1,6 @@
 import { posix } from 'node:path';
 import { Component, Task } from 'projen';
-import { WorkflowSteps } from 'projen/lib/github';
+import { GithubWorkflow, WorkflowSteps } from 'projen/lib/github';
 import { JobPermission, JobStep } from 'projen/lib/github/workflows-model';
 import { NodeProject } from 'projen/lib/javascript';
 import { AuthoredBundle } from './authored-bundle';
@@ -31,9 +31,14 @@ export interface KnowledgeBundlesOptions {
   readonly registry: string;
 
   /**
-   * Node.js version used by the publishing job.
+   * Node.js version used by the workflows.
    */
   readonly nodeVersion: string;
+
+  /**
+   * pnpm version used by the review workflow.
+   */
+  readonly pnpmVersion: string;
 
   /**
    * Directory that holds the bundles, one subdirectory each, relative to the root.
@@ -49,14 +54,31 @@ export interface KnowledgeBundlesOptions {
  * release publishes, with the CLI it just released and under the version of the release, each
  * bundle that names its repository with `x-okfpm-repository` in its root `index.md`; the others
  * are local only. A bundle is published only when every concept is human-reviewed
- * (`--require-reviewed`); a build never requires it, so new content can wait for its review.
+ * (`--require-reviewed`). A build never requires a review, so new content can wait for it, but
+ * the `knowledge` workflow does on every pull request: a pull request with a concept that no
+ * person has reviewed fails that check and, once it is required, cannot be merged.
  */
 export class KnowledgeBundles extends Component {
+  /**
+   * Name of the workflow that checks on every pull request that every concept is reviewed.
+   */
+  public static readonly WORKFLOW_NAME = 'knowledge';
+
   /**
    * Task that validates every bundle strictly.
    */
   public readonly validateTask: Task;
 
+  /**
+   * Task that validates every bundle strictly and fails for every concept that is not
+   * human-reviewed.
+   */
+  public readonly reviewTask: Task;
+
+  /**
+   * The workflow that runs {@link KnowledgeBundles.reviewTask} on every pull request.
+   */
+  public readonly workflow?: GithubWorkflow;
 
   /**
    * Directory that holds the bundles, relative to the root.
@@ -89,6 +111,15 @@ export class KnowledgeBundles extends Component {
       );
     }
     root.postCompileTask.spawn(this.validateTask);
+    this.reviewTask = root.addTask('knowledge:review', {
+      description: `Validate every OKF bundle of ${this.directory}/ strictly and fail for every concept no person has reviewed`,
+    });
+    for (const bundle of this.bundles) {
+      this.reviewTask.exec(
+        `node ${executable} validate ${bundle.directory} --strict --require-reviewed`
+      );
+    }
+    this.workflow = this.addReviewWorkflow(root, options);
 
     const published = this.bundles.filter((bundle) => bundle.published);
     if (published.length === 0) {
@@ -135,5 +166,53 @@ export class KnowledgeBundles extends Component {
       },
       steps,
     });
+  }
+
+  private addReviewWorkflow(
+    root: NodeProject,
+    options: KnowledgeBundlesOptions
+  ): GithubWorkflow | undefined {
+    if (!root.github) {
+      return undefined;
+    }
+    const workflow = new GithubWorkflow(
+      root.github,
+      KnowledgeBundles.WORKFLOW_NAME
+    );
+    workflow.on({
+      pullRequest: {},
+      push: { branches: ['main'] },
+      workflowDispatch: {},
+    });
+    workflow.addJob('review', {
+      name: 'Every concept is reviewed',
+      runsOn: ['ubuntu-latest'],
+      permissions: { contents: JobPermission.READ },
+      env: { CI: 'true' },
+      steps: [
+        WorkflowSteps.checkout(),
+        {
+          name: 'Setup pnpm',
+          uses: 'pnpm/action-setup@v6.1.1',
+          with: { version: options.pnpmVersion },
+        },
+        {
+          name: 'Setup Node.js',
+          uses: 'actions/setup-node@v7.2.0',
+          with: { 'node-version': options.nodeVersion },
+        },
+        { name: 'Install dependencies', run: 'pnpm install --frozen-lockfile' },
+        {
+          name: 'Bundle the CLI',
+          workingDirectory: posix.relative(root.outdir, options.cli.outdir),
+          run: 'pnpm exec projen bundle',
+        },
+        {
+          name: `Check every bundle of ${this.directory}/`,
+          run: `pnpm exec projen ${this.reviewTask.name}`,
+        },
+      ],
+    });
+    return workflow;
   }
 }
