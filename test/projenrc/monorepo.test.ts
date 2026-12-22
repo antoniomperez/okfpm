@@ -1,13 +1,19 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import { MonorepoFixture } from './monorepo-fixture';
-import { CodeStyle, UnifiedRelease } from '../../projenrc';
+import {
+  CodeStyle,
+  StarlightDocsProject,
+  UnifiedRelease,
+} from '../../projenrc';
 
 describe('okfpm monorepo synthesis', () => {
   let monorepo: MonorepoFixture;
 
   beforeAll(() => {
-    monorepo = MonorepoFixture.synth('1.4.0');
+    monorepo = MonorepoFixture.synth('1.4.0', {
+      cloudflareWebAnalyticsToken: 'example-token',
+    });
   });
 
   describe('workspace', () => {
@@ -383,6 +389,39 @@ describe('okfpm monorepo synthesis', () => {
         expect.arrayContaining(['astro', '@astrojs/starlight', 'okfpm'])
       );
       expect(pkg.devDependencies.okfpm).toBe('workspace:*');
+    });
+
+    it('counts visits with Cloudflare Web Analytics when it has a token', () => {
+      const config = monorepo.file('docs/astro.config.mjs') as string;
+      const head = config
+        .split('\n')
+        .find((line) => line.trim().startsWith('head: '));
+      expect(head).toBeDefined();
+      expect(
+        JSON.parse(
+          head!
+            .trim()
+            .replace(/^head: /, '')
+            .replace(/,$/, '')
+        )
+      ).toEqual([
+        {
+          tag: 'script',
+          attrs: {
+            type: 'module',
+            src: StarlightDocsProject.CLOUDFLARE_WEB_ANALYTICS_BEACON,
+            'data-cf-beacon': '{"token":"example-token"}',
+          },
+        },
+      ]);
+    });
+
+    it('loads nothing from third parties without an analytics token', () => {
+      const config = MonorepoFixture.synth('1.4.0').file(
+        'docs/astro.config.mjs'
+      ) as string;
+      expect(config).not.toContain('head:');
+      expect(config).not.toContain('cloudflareinsights');
     });
 
     it('serves one unversioned site under its base path', () => {
