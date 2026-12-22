@@ -74,6 +74,14 @@ export interface StarlightDocsProjectOptions {
   readonly minNodeVersion: string;
 
   /**
+   * Token of the Cloudflare Web Analytics site that counts the visits of the site. It is public:
+   * every page carries it.
+   *
+   * @default - no analytics: the site loads nothing from third parties
+   */
+  readonly cloudflareWebAnalyticsToken?: string;
+
+  /**
    * Directory of the project, relative to the root.
    *
    * @default "docs"
@@ -91,6 +99,12 @@ export interface StarlightDocsProjectOptions {
  * describes the latest release only: it has no versions.
  */
 export class StarlightDocsProject extends typescript.TypeScriptProject {
+  /**
+   * Script of Cloudflare Web Analytics, which counts visits without cookies.
+   */
+  public static readonly CLOUDFLARE_WEB_ANALYTICS_BEACON =
+    'https://static.cloudflareinsights.com/beacon.min.js';
+
   /**
    * Directory of the pages, relative to the project.
    */
@@ -282,9 +296,25 @@ export class StarlightDocsProject extends typescript.TypeScriptProject {
       `editLink: { baseUrl: ${JSON.stringify(`${repository}/edit/main/${posix.relative(options.parent.outdir, this.outdir)}/`)} },`
     );
     file.line(`sidebar: ${JSON.stringify(sidebar)},`);
+    if (options.cloudflareWebAnalyticsToken) {
+      file.line(
+        `head: ${JSON.stringify([this.cloudflareWebAnalytics(options.cloudflareWebAnalyticsToken)])},`
+      );
+    }
     file.close('}),');
     file.close('],');
     file.close('});');
+  }
+
+  private cloudflareWebAnalytics(token: string): object {
+    return {
+      tag: 'script',
+      attrs: {
+        type: 'module',
+        src: StarlightDocsProject.CLOUDFLARE_WEB_ANALYTICS_BEACON,
+        'data-cf-beacon': JSON.stringify({ token }),
+      },
+    };
   }
 
   private writeContentConfig(): void {

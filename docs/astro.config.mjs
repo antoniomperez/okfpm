@@ -12,6 +12,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: "https://github.com/antoniomperez/okfpm" }],
       editLink: { baseUrl: "https://github.com/antoniomperez/okfpm/edit/main/docs/" },
       sidebar: [{"label":"Getting started","items":[{"autogenerate":{"directory":"getting-started"}}]},{"label":"Guides","items":[{"autogenerate":{"directory":"guides"}}]},{"label":"Reference","items":[{"autogenerate":{"directory":"reference"}}]},{"label":"Concepts","items":[{"autogenerate":{"directory":"concepts"}}]},{"label":"Releases","items":[{"autogenerate":{"directory":"releases"}}]}],
+      head: [{"tag":"script","attrs":{"type":"module","src":"https://static.cloudflareinsights.com/beacon.min.js","data-cf-beacon":"{\"token\":\"762b516abdad47f6a6effa7822eb7b1d\"}"}}],
     }),
   ],
 });
