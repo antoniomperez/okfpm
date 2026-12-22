@@ -108,6 +108,7 @@ A change is done when `npx projen build` passes and leaves no uncommitted genera
 ## The documentation site (`docs/`)
 
 - Astro Starlight, configured by the `StarlightDocsProject` component: projen generates `package.json`, `astro.config.mjs`, `src/content.config.ts` and the tasks. Astro needs Node.js `>=22.23.4`, higher than the CLI.
+- The site counts visits with Cloudflare Web Analytics, which uses no cookies: `cloudflareWebAnalyticsToken` of `StarlightDocsProject` in `.projenrc.ts` adds its script to every page. The token is public, because every page carries it. Without it, the site loads nothing from third parties.
 - Pages are Markdown written by hand in `docs/src/content/docs/`, one directory per sidebar group (`getting-started`, `guides`, `reference`, `concepts`), ordered with `sidebar.order`. `public/favicon.svg` is written by hand too.
 - Show a command that depends on the package manager in an `.mdx` page with Starlight's `Tabs`, one `TabItem` per manager in this order: npm (`seti:npm`), pnpm (`pnpm`), Yarn (`seti:yarn`), Bun (`bun`), always with `syncKey="package-manager"`, so one choice switches every group of the site.
 - `reference/cli.md` is generated from `okfpm --help` on every build: never edit it; change the description or options of the command instead.

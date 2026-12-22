@@ -20,6 +20,18 @@ import {
 } from '../../projenrc';
 
 /**
+ * Options of a synthesized monorepo that differ between tests.
+ */
+export interface MonorepoFixtureOptions {
+  /**
+   * Token of the Cloudflare Web Analytics site of the documentation.
+   *
+   * @default - no analytics
+   */
+  readonly cloudflareWebAnalyticsToken?: string;
+}
+
+/**
  * The monorepo as `.projenrc.ts` builds it, synthesized into a temporary directory.
  */
 export class MonorepoFixture {
@@ -27,8 +39,12 @@ export class MonorepoFixture {
    * Builds and synthesizes the monorepo.
    *
    * @param version the shared release version
+   * @param options the options that differ between tests
    */
-  public static synth(version: string = '1.4.0'): MonorepoFixture {
+  public static synth(
+    version: string = '1.4.0',
+    options: MonorepoFixtureOptions = {}
+  ): MonorepoFixture {
     const previous = process.cwd();
     const outdir = mkdtempSync(join(tmpdir(), 'okfpm-projenrc-'));
     process.chdir(outdir);
@@ -120,6 +136,7 @@ export class MonorepoFixture {
         basePath: '/okfpm',
         repository,
         minNodeVersion: CodeStyle.DOCS_MIN_NODE_VERSION,
+        cloudflareWebAnalyticsToken: options.cloudflareWebAnalyticsToken,
         sidebar: [{ label: 'Guides', directory: 'guides' }],
       });
       new KnowledgeBundles(root, {

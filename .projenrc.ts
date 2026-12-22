@@ -121,6 +121,7 @@ const docs = new StarlightDocsProject({
   basePath,
   repository,
   minNodeVersion: CodeStyle.DOCS_MIN_NODE_VERSION,
+  cloudflareWebAnalyticsToken: '762b516abdad47f6a6effa7822eb7b1d',
   sidebar: [
     { label: 'Getting started', directory: 'getting-started' },
     { label: 'Guides', directory: 'guides' },
